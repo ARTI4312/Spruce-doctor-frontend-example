@@ -1,0 +1,93 @@
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #f3f6f3;
+    color: #24352b;
+}
+
+button,
+input,
+textarea {
+    font: inherit;
+}
+
+button {
+    border: none;
+    border-radius: 7px;
+    padding: 11px 16px;
+    background: #286b45;
+    color: white;
+    cursor: pointer;
+    transition: background 0.2s;
+}
+
+button:hover:not(:disabled) {
+    background: #1d5235;
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+input,
+textarea {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #d5ded6;
+    border-radius: 7px;
+    background: white;
+    color: #24352b;
+}
+
+input:focus,
+textarea:focus {
+    outline: 2px solid #a8cdb2;
+    border-color: #55976a;
+}
+
+label {
+    display: block;
+    margin: 14px 0 7px;
+    font-weight: 600;
+    font-size: 14px;
+}
+
+h1,
+h2,
+p {
+    margin-top: 0;
+}
+
+h2 {
+    margin-bottom: 12px;
+    font-size: 19px;
+}
+
+.error-message {
+    color: #b42318;
+    font-size: 14px;
+    margin-top: 12px;
+}
+
+.secondary-button {
+    background: #e8f0e9;
+    color: #286b45;
+}
+
+.secondary-button:hover:not(:disabled) {
+    background: #d8e8da;
+}
+
+.danger-button {
+    background: #b93838;
+}
+
+.danger-button:hover:not(:disabled) {
+    background: #922b2b;
+}
