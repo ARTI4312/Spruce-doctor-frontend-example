@@ -6,6 +6,7 @@ import AnalysisDetails from "./components/AnalysisDetails";
 import ResultsList from "./components/ResultsList";
 import AnalysisHistory from "./components/AnalysisHistory";
 import AnalysisSearch from "./components/AnalysisSearch";
+import AnalysisMap from "./components/AnalysisMap";
 
 import useAnalysis from "./hooks/useAnalysis";
 
@@ -66,6 +67,8 @@ export default function App() {
                     onCreate={handleCreate}
                     loading={loading}
                 />
+
+                <AnalysisMap />
 
                 <section className="right-column">
                     <AnalysisSearch
