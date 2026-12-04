@@ -67,7 +67,7 @@ export default function ResultsList({
                             >
                                 {downloading === result.indexName
                                     ? "Скачивание..."
-                                    : "Скачать TIFF"}
+                                    : "Скачать GEOTIFF"}
                             </button>
                         </div>
                     ))}

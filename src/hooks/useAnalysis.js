@@ -154,7 +154,7 @@ export default function useAnalysis() {
                 indexName
             );
 
-            saveBlob(blob, `${analysis.id}_${indexName}.tif`);
+            saveBlob(blob, `${analysis.id}_${indexName}.geotiff`);
         } catch (err) {
             setError(err.message);
         } finally {
