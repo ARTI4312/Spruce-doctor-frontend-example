@@ -47,7 +47,13 @@ function computeRange(georaster) {
     return max > min ? { min, max } : fallback;
 }
 
-export default function RasterLayer({ buffer, opacity = 0.75, onStats }) {
+export default function RasterLayer({
+    buffer,
+    opacity = 0.75,
+    onStats,
+    fitKey,
+    fittedKeyRef
+}){
     const map = useMap();
 
     const layerRef = useRef(null);
@@ -87,8 +93,11 @@ export default function RasterLayer({ buffer, opacity = 0.75, onStats }) {
 
                 const bounds = layer.getBounds();
 
-                if (!map.getBounds().contains(bounds)) {
-                    map.fitBounds(bounds);
+                // наводим карту на область анализа один раз для каждого анализа
+                if (!fittedKeyRef || fittedKeyRef.current !== fitKey) {
+                    map.fitBounds(bounds, { padding: [24, 24] });
+
+                    if (fittedKeyRef) fittedKeyRef.current = fitKey;
                 }
 
                 onStatsRef.current?.({ min, max });

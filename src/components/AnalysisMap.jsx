@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
+
 import {
     MapContainer,
     Marker,
@@ -10,7 +11,7 @@ import {
 import L from "leaflet";
 
 import RasterLayer from "./RasterLayer";
-import { isSelfIntersecting } from "../utils/geo";
+import { validatePolygon } from "../utils/geo";
 import { LEGEND_GRADIENT } from "../utils/colorScale";
 
 const vertexIcon = L.divIcon({
@@ -42,6 +43,7 @@ function formatValue(value) {
 }
 
 export default function AnalysisMap({
+    analysisId,
     points,
     onPointsChange,
     closed,
@@ -56,8 +58,14 @@ export default function AnalysisMap({
     const [notice, setNotice] = useState("");
     const [stats, setStats] = useState(null);
     const [opacity, setOpacity] = useState(0.75);
-
+    const fittedKeyRef = useRef(null);
     const canClose = !closed && points.length >= 3;
+    const validation = closed ? validatePolygon(points) : null;
+    const invalid = validation && !validation.valid;
+
+    if (!analysisId) {
+        fittedKeyRef.current = null;
+    }
 
     function addPoint(point) {
         if (closed) return;
@@ -77,10 +85,10 @@ export default function AnalysisMap({
     function closePolygon() {
         if (!canClose) return;
 
-        if (isSelfIntersecting(points)) {
-            setNotice(
-                "Границы полигона пересекаются. Поправьте вершины и замкните снова."
-            );
+        const result = validatePolygon(points);
+
+        if (!result.valid) {
+            setNotice(result.error);
             return;
         }
 
@@ -162,13 +170,17 @@ export default function AnalysisMap({
                 </p>
             )}
 
-            {closed && (
+            {closed && !invalid && (
                 <p className="section-description">
-                    Изображение замкнуто. Вершины можно перетаскивать.
+                    Полигон замкнут. Вершины можно перетаскивать.
                 </p>
             )}
 
-            {notice && <p className="error-message">{notice}</p>}
+            {(notice || invalid) && (
+                <p className="error-message">
+                    {notice || validation.error}
+                </p>
+            )}
 
             {indexNames.length > 0 && (
                 <div className="raster-controls">
@@ -231,7 +243,7 @@ export default function AnalysisMap({
                         <Polygon
                             positions={points}
                             pathOptions={{
-                                color: "#286b45",
+                                color: invalid ? "#b42318" : "#286b45",
                                 fillOpacity: 0.12
                             }}
                         />
@@ -284,6 +296,8 @@ export default function AnalysisMap({
                             buffer={raster}
                             opacity={opacity}
                             onStats={setStats}
+                            fitKey={analysisId}
+                            fittedKeyRef={fittedKeyRef}
                         />
                     )}
                 </MapContainer>

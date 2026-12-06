@@ -1,5 +1,11 @@
 import { useEffect, useState } from "react";
-import { featureToPoints, isSelfIntersecting, pointsToFeature } from "../utils/geo";
+
+import {
+  featureToPoints,
+  isSelfIntersecting,
+  pointsToFeature,
+  validatePolygon,
+} from "../utils/geo";
 
 export default function AnalysisForm({
     onCreate,
@@ -15,7 +21,6 @@ export default function AnalysisForm({
     const [cloudMax, setCloudMax] = useState(20);
     const [error, setError] = useState("");
 
-    //
     useEffect(() => {
         setGeoJson(
             closed && points.length >= 3
@@ -24,15 +29,15 @@ export default function AnalysisForm({
         );
     }, [points, closed]);
 
-    // ручное редактирование GeoJSON -> точки на карте
     function handleGeoJsonBlur() {
         if (!geoJson.trim()) return;
 
         try {
             const parsed = featureToPoints(JSON.parse(geoJson));
+            const result = validatePolygon(parsed);
 
-            if (isSelfIntersecting(parsed)) {
-                throw new Error("Границы полигона пересекаются.");
+            if (!result.valid) {
+                throw new Error(result.error);
             }
 
             onPointsChange(parsed);
@@ -47,13 +52,15 @@ export default function AnalysisForm({
         event.preventDefault();
         setError("");
 
-        if (points.length < 3) {
-            setError("Нарисуйте на карте полигон (минимум 3 точки).");
+        if (points.length < 3 || !closed) {
+            setError("Нарисуйте на карте полигон и замкните его (клик по первой точке или кнопка «Замкнуть");
             return;
         }
 
-        if (!closed) {
-            setError("Замкните полигон на карте (клик по первой точке или кнопка «Замкнуть»).");
+        const validation = validatePolygon(points);
+
+        if (!validation.valid) {
+            setError(validation.error);
             return;
         }
 
@@ -92,7 +99,7 @@ export default function AnalysisForm({
                     id="geoJson"
                     className="geojson-input"
                     value={geoJson}
-                    placeholder="Появится после того, как вы поставите 3+ точки на карте"
+                    placeholder="Появится после того, как вы замкнёте полигон на карте"
                     onChange={(e) => setGeoJson(e.target.value)}
                     onBlur={handleGeoJsonBlur}
                 />

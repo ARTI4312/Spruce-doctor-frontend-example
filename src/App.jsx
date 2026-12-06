@@ -81,6 +81,7 @@ const [areaClosed, setAreaClosed] = useState(false);
                 />
 
                 <AnalysisMap
+                    analysisId={analysis?.id}
                     points={areaPoints}
                     onPointsChange={setAreaPoints}
                     closed={areaClosed}
