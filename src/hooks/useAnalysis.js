@@ -1,10 +1,10 @@
-
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
     createAnalysis as createAnalysisRequest,
     getAnalysis,
     getAnalysisResults,
+    getResultRaster,
     downloadAnalysisResult,
     downloadResultsArchive,
     deleteAnalysis
@@ -25,6 +25,10 @@ function saveBlob(blob, fileName) {
 }
 
 export default function useAnalysis() {
+    const [selectedIndex, setSelectedIndex] = useState(null);
+    const [raster, setRaster] = useState(null);
+    const [rasterLoading, setRasterLoading] = useState(false);
+    const rasterCache = useRef(new Map());
     const [analysis, setAnalysis] = useState(null);
     const [results, setResults] = useState([]);
 
@@ -218,7 +222,61 @@ export default function useAnalysis() {
         };
     }, [analysis]);
 
+    const indexNames = results.map((r) => r.indexName);
+    const indexKey = indexNames.join(",");
+
+    useEffect(() => {
+        if (!analysis || analysis.status !== "COMPLETED" || !indexKey) {
+            setRaster(null);
+            return;
+        }
+
+        const names = indexKey.split(",");
+
+        if (!names.includes(selectedIndex)) {
+            setSelectedIndex(names[0]);
+            return;
+        }
+
+        const cacheKey = `${analysis.id}:${selectedIndex}`;
+        const cached = rasterCache.current.get(cacheKey);
+
+        if (cached) {
+            setRaster(cached);
+            return;
+        }
+
+        let cancelled = false;
+
+        setRaster(null);
+        setRasterLoading(true);
+
+        getResultRaster(analysis.id, selectedIndex)
+            .then((buffer) => {
+                if (cancelled) return;
+
+                rasterCache.current.set(cacheKey, buffer);
+                setRaster(buffer);
+            })
+            .catch((err) => {
+                if (!cancelled) setError(err.message);
+            })
+            .finally(() => {
+                if (!cancelled) setRasterLoading(false);
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, [analysis?.id, analysis?.status, indexKey, selectedIndex]);
+
     return {
+        raster,
+        rasterLoading,
+        indexNames,
+        selectedIndex,
+        setSelectedIndex,
+
         analysis,
         results,
         searchId,

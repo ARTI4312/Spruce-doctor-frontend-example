@@ -385,3 +385,76 @@ input[type="range"] {
         flex-direction: column;
     }
 }
+
+.map-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.map-toolbar button {
+    padding: 8px 12px;
+    font-size: 13px;
+}
+
+.map-container.drawing .analysis-map {
+    cursor: crosshair;
+}
+
+.vertex-icon {
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    border: 3px solid #286b45;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #fff8;
+}
+
+.raster-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+.raster-controls label {
+    margin: 0;
+}
+
+.raster-controls select {
+    padding: 6px 10px;
+    border: 1px solid #d5ded6;
+    border-radius: 7px;
+}
+
+.legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-left: auto;
+    font-size: 12px;
+}
+
+.legend-bar {
+    width: 120px;
+    height: 10px;
+    border-radius: 5px;
+    background: linear-gradient(
+        to right,
+        hsl(0, 80%, 45%),
+        hsl(60, 80%, 45%),
+        hsl(120, 80%, 45%)
+    );
+}
+.vertex-first {
+    width: 20px;
+    height: 20px;
+    border-color: #d97706;
+    cursor: pointer;
+}
+
+.opacity-slider {
+    width: 110px;
+}

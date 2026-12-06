@@ -1,38 +1,64 @@
+import { useEffect, useState } from "react";
+import { featureToPoints, isSelfIntersecting, pointsToFeature } from "../utils/geo";
 
-import { useState } from "react";
-
-const DEFAULT_GEOJSON = JSON.stringify({
-    type: "Feature",
-    properties: {},
-    geometry: {
-        type: "Polygon",
-        coordinates: [[
-            [27.0, 53.7],
-            [27.6, 53.7],
-            [27.6, 54.1],
-            [27.0, 54.1],
-            [27.0, 53.7]
-        ]]
-    }
-}, null, 2);
-
-export default function AnalysisForm({ onCreate, loading }) {
-    const [geoJson, setGeoJson] = useState(DEFAULT_GEOJSON);
+export default function AnalysisForm({
+    onCreate,
+    loading,
+    points,
+    onPointsChange,
+    closed,
+    onClosedChange
+}) {
+    const [geoJson, setGeoJson] = useState("");
     const [dateStart, setDateStart] = useState("2025-05-01");
     const [dateEnd, setDateEnd] = useState("2025-09-30");
     const [cloudMax, setCloudMax] = useState(20);
     const [error, setError] = useState("");
 
+    //
+    useEffect(() => {
+        setGeoJson(
+            closed && points.length >= 3
+                ? JSON.stringify(pointsToFeature(points), null, 2)
+                : ""
+        );
+    }, [points, closed]);
+
+    // ручное редактирование GeoJSON -> точки на карте
+    function handleGeoJsonBlur() {
+        if (!geoJson.trim()) return;
+
+        try {
+            const parsed = featureToPoints(JSON.parse(geoJson));
+
+            if (isSelfIntersecting(parsed)) {
+                throw new Error("Границы полигона пересекаются.");
+            }
+
+            onPointsChange(parsed);
+            onClosedChange(true);
+            setError("");
+        } catch (err) {
+            setError(err.message || "GeoJSON содержит некорректный JSON.");
+        }
+    }
+
     async function handleSubmit(event) {
         event.preventDefault();
         setError("");
 
-        let parsedGeoJson;
+        if (points.length < 3) {
+            setError("Нарисуйте на карте полигон (минимум 3 точки).");
+            return;
+        }
 
-        try {
-            parsedGeoJson = JSON.parse(geoJson);
-        } catch {
-            setError("GeoJSON содержит некорректный JSON.");
+        if (!closed) {
+            setError("Замкните полигон на карте (клик по первой точке или кнопка «Замкнуть»).");
+            return;
+        }
+
+        if (isSelfIntersecting(points)) {
+            setError("Границы полигона пересекаются.");
             return;
         }
 
@@ -41,14 +67,9 @@ export default function AnalysisForm({ onCreate, loading }) {
             return;
         }
 
-        if (cloudMax < 0 || cloudMax > 100) {
-            setError("Облачность должна быть от 0 до 100.");
-            return;
-        }
-
         try {
             await onCreate({
-                geoJson: JSON.stringify(parsedGeoJson),
+                geoJson: JSON.stringify(pointsToFeature(points)),
                 dateStart,
                 dateEnd,
                 cloudMax: Number(cloudMax)
@@ -62,7 +83,7 @@ export default function AnalysisForm({ onCreate, loading }) {
         <section className="panel">
             <h2>Новый анализ</h2>
             <p className="section-description">
-                Укажите территорию и параметры спутникового анализа.
+                Нарисуйте территорию на карте или вставьте GeoJSON.
             </p>
 
             <form onSubmit={handleSubmit}>
@@ -71,8 +92,9 @@ export default function AnalysisForm({ onCreate, loading }) {
                     id="geoJson"
                     className="geojson-input"
                     value={geoJson}
+                    placeholder="Появится после того, как вы поставите 3+ точки на карте"
                     onChange={(e) => setGeoJson(e.target.value)}
-                    required
+                    onBlur={handleGeoJsonBlur}
                 />
 
                 <div className="form-row">

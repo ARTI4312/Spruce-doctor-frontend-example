@@ -84,3 +84,11 @@ export async function deleteAnalysis(id) {
         method: "DELETE"
     });
 }
+
+export async function getResultRaster(id, indexName) {
+    const response = await request(
+        `${API_BASE_URL}/${id}/results/${indexName}`
+    );
+
+    return response.arrayBuffer();
+}

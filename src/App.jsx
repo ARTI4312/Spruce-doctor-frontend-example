@@ -1,4 +1,4 @@
-
+import { useState } from "react";
 import "./App.css";
 
 import AnalysisForm from "./components/AnalysisForm";
@@ -7,11 +7,19 @@ import ResultsList from "./components/ResultsList";
 import AnalysisHistory from "./components/AnalysisHistory";
 import AnalysisSearch from "./components/AnalysisSearch";
 import AnalysisMap from "./components/AnalysisMap";
-
 import useAnalysis from "./hooks/useAnalysis";
 
 export default function App() {
+const [areaPoints, setAreaPoints] = useState([]);
+const [areaClosed, setAreaClosed] = useState(false);
+
     const {
+        raster,
+        rasterLoading,
+        indexNames,
+        selectedIndex,
+        setSelectedIndex,
+
         analysis,
         results,
         searchId,
@@ -66,9 +74,23 @@ export default function App() {
                 <AnalysisForm
                     onCreate={handleCreate}
                     loading={loading}
+                    points={areaPoints}
+                    onPointsChange={setAreaPoints}
+                    closed={areaClosed}
+                    onClosedChange={setAreaClosed}
                 />
 
-                <AnalysisMap />
+                <AnalysisMap
+                    points={areaPoints}
+                    onPointsChange={setAreaPoints}
+                    closed={areaClosed}
+                    onClosedChange={setAreaClosed}
+                    raster={raster}
+                    rasterLoading={rasterLoading}
+                    indexNames={indexNames}
+                    selectedIndex={selectedIndex}
+                    onSelectIndex={setSelectedIndex}
+                />
 
                 <section className="right-column">
                     <AnalysisSearch
