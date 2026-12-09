@@ -92,3 +92,9 @@ export async function getResultRaster(id, indexName) {
 
     return response.arrayBuffer();
 }
+
+export async function calculateTrafficLight(id) {
+    await request(`${API_BASE_URL}/${id}/traffic-light`, {
+        method: "POST"
+    });
+}

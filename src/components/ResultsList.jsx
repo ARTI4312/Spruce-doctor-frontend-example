@@ -1,21 +1,36 @@
+import {
+    FINAL_IMAGE_LAYER,
+    TRAFFIC_LIGHT_LAYER
+} from "../config/layers";
 
 const INDEX_INFO = {
     NDVI: "Нормализованный разностный вегетационный индекс",
     NDMI: "Нормализованный разностный индекс влажности",
     PRI: "Фотохимический индекс отражения",
-    CIrededge: "Индекс содержания хлорофилла по красному краю"
+    CIrededge: "Индекс содержания хлорофилла по красному краю",
+    [FINAL_IMAGE_LAYER]: "Итоговый снимок территории",
+    [TRAFFIC_LIGHT_LAYER]: "Слой-светофор: оценка состояния леса по классам"
 };
 
 export default function ResultsList({
     analysisId,
+    analysisStatus,
     results,
     onDownload,
     onDownloadArchive,
-    downloading
+    downloading,
+    trafficLightReady,
+    calculating,
+    onCalculateTrafficLight
 }) {
     if (!analysisId) {
         return null;
     }
+
+    const completed = analysisStatus === "COMPLETED";
+    const hasTrafficFile = results.some(
+        (r) => r.indexName === TRAFFIC_LIGHT_LAYER
+    );
 
     return (
         <section className="panel">
@@ -23,7 +38,7 @@ export default function ResultsList({
                 <div>
                     <h2>Результаты анализа</h2>
                     <p className="section-description">
-                        Спутниковые индексы в формате GeoTIFF.
+                        Спутниковые индексы и слои в формате GeoTIFF.
                     </p>
                 </div>
 
@@ -37,40 +52,98 @@ export default function ResultsList({
                 </button>
             </div>
 
-            {results.length === 0 ? (
+            {results.length === 0 && !completed ? (
                 <p className="empty-results">
                     Результаты пока отсутствуют.
                 </p>
             ) : (
                 <div className="results-list">
-                    {results.map((result) => (
-                        <div
-                            className="result-item"
-                            key={result.id ?? result.indexName}
-                        >
+                    {results.map((result) => {
+                        const isTraffic =
+                            result.indexName === TRAFFIC_LIGHT_LAYER;
+
+                        return (
+                            <div
+                                className="result-item"
+                                key={result.id ?? result.indexName}
+                            >
+                                <div>
+                                    <strong>
+                                        {result.indexName}
+                                        {isTraffic && (
+                                            <span className="mini-badge done">
+                                                рассчитан
+                                            </span>
+                                        )}
+                                    </strong>
+                                    <p>
+                                        {INDEX_INFO[result.indexName] ??
+                                            "Результат анализа"}
+                                    </p>
+                                    <small>{result.fileName}</small>
+                                </div>
+
+                                <div className="result-actions">
+                                    {isTraffic && (
+                                        <button
+                                            type="button"
+                                            className="secondary-button"
+                                            onClick={() =>
+                                                onCalculateTrafficLight()
+                                            }
+                                            disabled={calculating}
+                                        >
+                                            {calculating
+                                                ? "Расчёт..."
+                                                : "Пересчитать"}
+                                        </button>
+                                    )}
+
+                                    <button
+                                        type="button"
+                                        className="secondary-button"
+                                        onClick={() =>
+                                            onDownload(result.indexName)
+                                        }
+                                        disabled={downloading !== null}
+                                    >
+                                        {downloading === result.indexName
+                                            ? "Скачивание..."
+                                            : "Скачать GEOTIFF"}
+                                    </button>
+                                </div>
+                            </div>
+                        );
+                    })}
+
+                    {/* светофор ещё не рассчитан */}
+                    {completed && !hasTrafficFile && (
+                        <div className="result-item">
                             <div>
-                                <strong>{result.indexName}</strong>
-                                <p>
-                                    {INDEX_INFO[result.indexName] ??
-                                        "Результат анализа"}
-                                </p>
-                                <small>{result.fileName}</small>
+                                <strong>
+                                    {TRAFFIC_LIGHT_LAYER}
+                                    <span className="mini-badge">
+                                        {trafficLightReady
+                                            ? "загружается"
+                                            : "не рассчитан"}
+                                    </span>
+                                </strong>
+                                <p>{INDEX_INFO[TRAFFIC_LIGHT_LAYER]}</p>
                             </div>
 
-                            <button
-                                type="button"
-                                className="secondary-button"
-                                onClick={() =>
-                                    onDownload(result.indexName)
-                                }
-                                disabled={downloading !== null}
-                            >
-                                {downloading === result.indexName
-                                    ? "Скачивание..."
-                                    : "Скачать GEOTIFF"}
-                            </button>
+                            <div className="result-actions">
+                                <button
+                                    type="button"
+                                    onClick={() => onCalculateTrafficLight()}
+                                    disabled={calculating}
+                                >
+                                    {calculating
+                                        ? "Расчёт..."
+                                        : "Рассчитать"}
+                                </button>
+                            </div>
                         </div>
-                    ))}
+                    )}
                 </div>
             )}
         </section>

@@ -1,3 +1,116 @@
+:root {
+    color-scheme: light;
+
+    --header-bg: linear-gradient(135deg, #2f7d52 0%, #1d5235 100%);
+    --header-text: #ffffff;
+    --header-subtle: #bfe3cb;
+    --bg: #f3f6f3;
+    --text: #24352b;
+    --heading: #245c3b;
+    --muted: #718078;
+    --muted-2: #78857c;
+
+    --surface: #ffffff;
+    --surface-2: #f6f9f6;
+    --border: #e1e9e2;
+    --border-strong: #d5ded6;
+    --shadow: 0 3px 12px #203c2810;
+
+    --primary: #286b45;
+    --primary-hover: #1d5235;
+    --on-primary: #ffffff;
+    --accent-text: #548765;
+    --accent-bg: #f1f6f2;
+    --accent-strong: #355b43;
+
+    --soft: #e8f0e9;
+    --soft-hover: #d8e8da;
+    --soft-text: #286b45;
+
+    --focus: #a8cdb2;
+    --focus-border: #55976a;
+
+    --danger: #b93838;
+    --danger-hover: #922b2b;
+    --error-text: #b42318;
+    --error-bg: #fce8e8;
+
+    --info: #2878d0;
+
+    --row-hover: #f8fafc;
+    --row-selected: #edf5ff;
+    --th-bg: #f7f8fa;
+
+    --pending-bg: #fff3cd;
+    --pending-fg: #856404;
+    --processing-bg: #dcecff;
+    --processing-fg: #245b9b;
+    --completed-bg: #d9f2df;
+    --completed-fg: #23643a;
+    --failed-bg: #f9dddd;
+    --failed-fg: #a52c2c;
+    --unknown-bg: #eeeeee;
+    --unknown-fg: #555555;
+
+    --map-bg: #dddddd;
+}
+
+:root[data-theme="dark"] {
+    color-scheme: dark;
+
+    --header-bg: linear-gradient(135deg, #1f3a2b 0%, #14241b 100%);
+    --header-text: #e3ece6;
+    --header-subtle: #8fd0a8;
+    --bg: #121714;
+    --text: #e3ece6;
+    --heading: #8fd0a8;
+    --muted: #9aa8a0;
+    --muted-2: #8a988f;
+
+    --surface: #1b231e;
+    --surface-2: #212b25;
+    --border: #2f3b33;
+    --border-strong: #3b4a40;
+    --shadow: 0 3px 12px #00000055;
+
+    --primary: #3a8a5c;
+    --primary-hover: #47a06c;
+    --on-primary: #ffffff;
+    --accent-text: #7fb893;
+    --accent-bg: #1f2e25;
+    --accent-strong: #a9d9bb;
+
+    --soft: #26332b;
+    --soft-hover: #2f4036;
+    --soft-text: #8fd0a8;
+
+    --focus: #2f6b47;
+    --focus-border: #4f9d70;
+
+    --danger: #c0463f;
+    --danger-hover: #d65a52;
+    --error-text: #ff9c94;
+    --error-bg: #3a2223;
+
+    --info: #3b82d6;
+
+    --row-hover: #212b25;
+    --row-selected: #1f3347;
+    --th-bg: #212b25;
+
+    --pending-bg: #4a3d12;
+    --pending-fg: #f2d36b;
+    --processing-bg: #1d3552;
+    --processing-fg: #8fbdf2;
+    --completed-bg: #1d4430;
+    --completed-fg: #8fd9a8;
+    --failed-bg: #4a2326;
+    --failed-fg: #f2a0a6;
+    --unknown-bg: #2f3733;
+    --unknown-fg: #aab5ae;
+
+    --map-bg: #1b211d;
+}
 
 * {
     box-sizing: border-box;
@@ -6,13 +119,15 @@
 body {
     margin: 0;
     font-family: Arial, sans-serif;
-    background: #f3f6f3;
-    color: #24352b;
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.2s, color 0.2s;
 }
 
 button,
 input,
-textarea {
+textarea,
+select {
     font: inherit;
 }
 
@@ -20,14 +135,14 @@ button {
     border: none;
     border-radius: 7px;
     padding: 11px 16px;
-    background: #286b45;
-    color: white;
+    background: var(--primary);
+    color: var(--on-primary);
     cursor: pointer;
     transition: background 0.2s;
 }
 
 button:hover:not(:disabled) {
-    background: #1d5235;
+    background: var(--primary-hover);
 }
 
 button:disabled {
@@ -39,16 +154,31 @@ input,
 textarea {
     width: 100%;
     padding: 10px;
-    border: 1px solid #d5ded6;
+    border: 1px solid var(--border-strong);
     border-radius: 7px;
-    background: white;
-    color: #24352b;
+    background: var(--surface);
+    color: var(--text);
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: var(--muted-2);
+    opacity: 0.8;
+}
+
+select {
+    padding: 6px 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 7px;
+    background: var(--surface);
+    color: var(--text);
 }
 
 input:focus,
-textarea:focus {
-    outline: 2px solid #a8cdb2;
-    border-color: #55976a;
+textarea:focus,
+select:focus {
+    outline: 2px solid var(--focus);
+    border-color: var(--focus-border);
 }
 
 label {
@@ -70,24 +200,24 @@ h2 {
 }
 
 .error-message {
-    color: #b42318;
+    color: var(--error-text);
     font-size: 14px;
     margin-top: 12px;
 }
 
 .secondary-button {
-    background: #e8f0e9;
-    color: #286b45;
+    background: var(--soft);
+    color: var(--soft-text);
 }
 
 .secondary-button:hover:not(:disabled) {
-    background: #d8e8da;
+    background: var(--soft-hover);
 }
 
 .danger-button {
-    background: #b93838;
+    background: var(--danger);
 }
 
 .danger-button:hover:not(:disabled) {
-    background: #922b2b;
+    background: var(--danger-hover);
 }

@@ -1,5 +1,4 @@
 import { useRef, useState } from "react";
-
 import {
     MapContainer,
     Marker,
@@ -13,6 +12,7 @@ import L from "leaflet";
 import RasterLayer from "./RasterLayer";
 import { validatePolygon } from "../utils/geo";
 import { LEGEND_GRADIENT } from "../utils/colorScale";
+import { TRAFFIC_COLORS, TRAFFIC_LABELS } from "../config/layers";
 
 const vertexIcon = L.divIcon({
     className: "vertex-icon",
@@ -48,24 +48,27 @@ export default function AnalysisMap({
     onPointsChange,
     closed,
     onClosedChange,
-    raster,
-    rasterLoading,
-    indexNames,
-    selectedIndex,
-    onSelectIndex
+    layers
 }) {
     const [drawing, setDrawing] = useState(false);
     const [notice, setNotice] = useState("");
     const [stats, setStats] = useState(null);
     const [opacity, setOpacity] = useState(0.75);
-    const fittedKeyRef = useRef(null);
-    const canClose = !closed && points.length >= 3;
-    const validation = closed ? validatePolygon(points) : null;
-    const invalid = validation && !validation.valid;
 
+    const fittedKeyRef = useRef(null);
+
+    // при удалении/сбросе анализа следующий снова наведёт карту
     if (!analysisId) {
         fittedKeyRef.current = null;
     }
+
+    const canClose = !closed && points.length >= 3;
+
+    const validation = closed ? validatePolygon(points) : null;
+    const invalid = validation && !validation.valid;
+
+    const hasAnyLayer =
+        layers.hasImage || layers.indexNames.length > 0 || layers.hasTraffic;
 
     function addPoint(point) {
         if (closed) return;
@@ -111,11 +114,12 @@ export default function AnalysisMap({
     }
 
     function handleVertexClick(index) {
-        // клик по первой вершине замыкает полигон
         if (drawing && index === 0 && canClose) {
             closePolygon();
         }
     }
+
+    const fitProps = { fitKey: analysisId, fittedKeyRef };
 
     return (
         <section className="panel">
@@ -182,46 +186,97 @@ export default function AnalysisMap({
                 </p>
             )}
 
-            {indexNames.length > 0 && (
-                <div className="raster-controls">
-                    <label htmlFor="rasterIndex">Индекс на карте:</label>
-
-                    <select
-                        id="rasterIndex"
-                        value={selectedIndex ?? ""}
-                        onChange={(e) => onSelectIndex(e.target.value)}
-                    >
-                        {indexNames.map((name) => (
-                            <option key={name} value={name}>
-                                {name}
-                            </option>
-                        ))}
-                    </select>
-
-                    <label htmlFor="rasterOpacity">Прозрачность:</label>
-                    <input
-                        id="rasterOpacity"
-                        className="opacity-slider"
-                        type="range"
-                        min="0.1"
-                        max="1"
-                        step="0.05"
-                        value={opacity}
-                        onChange={(e) => setOpacity(Number(e.target.value))}
-                    />
-
-                    {rasterLoading && <span>Загрузка слоя...</span>}
-
-                    {stats && (
-                        <div className="legend">
-                            <span>{formatValue(stats.min)}</span>
-                            <div
-                                className="legend-bar"
-                                style={{ background: LEGEND_GRADIENT }}
+            {hasAnyLayer && (
+                <div className="layer-controls">
+                    {layers.hasImage && (
+                        <label className="check">
+                            <input
+                                type="checkbox"
+                                checked={layers.show.image}
+                                onChange={() => layers.toggle("image")}
                             />
-                            <span>{formatValue(stats.max)}</span>
+                            Итоговый снимок
+                        </label>
+                    )}
+
+                    {layers.indexNames.length > 0 && (
+                        <div className="layer-row">
+                            <label className="check">
+                                <input
+                                    type="checkbox"
+                                    checked={layers.show.index}
+                                    onChange={() => layers.toggle("index")}
+                                />
+                                Индекс
+                            </label>
+
+                            <select
+                                value={layers.selectedIndex ?? ""}
+                                onChange={(e) =>
+                                    layers.setSelectedIndex(e.target.value)
+                                }
+                                disabled={!layers.show.index}
+                            >
+                                {layers.indexNames.map((name) => (
+                                    <option key={name} value={name}>
+                                        {name}
+                                    </option>
+                                ))}
+                            </select>
+
+                            {layers.show.index && stats && (
+                                <div className="legend">
+                                    <span>{formatValue(stats.min)}</span>
+                                    <div
+                                        className="legend-bar"
+                                        style={{ background: LEGEND_GRADIENT }}
+                                    />
+                                    <span>{formatValue(stats.max)}</span>
+                                </div>
+                            )}
                         </div>
                     )}
+
+                    {layers.hasTraffic && (
+                        <div className="layer-row">
+                            <label className="check">
+                                <input
+                                    type="checkbox"
+                                    checked={layers.show.traffic}
+                                    onChange={() => layers.toggle("traffic")}
+                                />
+                                Светофор
+                            </label>
+
+                            {layers.show.traffic && (
+                                <div className="traffic-legend">
+                                    {TRAFFIC_COLORS.map((color, i) => (
+                                        <span key={color}>
+                                            <i style={{ background: color }} />
+                                            {TRAFFIC_LABELS[i]}
+                                        </span>
+                                    ))}
+                                </div>
+                            )}
+                        </div>
+                    )}
+
+                    <div className="layer-row">
+                        <span>Прозрачность индекса и светофора</span>
+                        <input
+                            className="opacity-slider"
+                            type="range"
+                            min="0.1"
+                            max="1"
+                            step="0.05"
+                            value={opacity}
+                            onChange={(e) =>
+                                setOpacity(Number(e.target.value))
+                            }
+                        />
+
+                        {layers.loading && <span>Загрузка слоя...</span>}
+                    </div>
                 </div>
             )}
 
@@ -233,6 +288,7 @@ export default function AnalysisMap({
                     className="analysis-map"
                 >
                     <TileLayer
+                        className="osm-tiles"
                         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
                         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                     />
@@ -256,7 +312,6 @@ export default function AnalysisMap({
                                 />
                             )}
 
-                            {/* пунктир-подсказка: куда замкнётся полигон */}
                             {points.length >= 3 && (
                                 <Polyline
                                     positions={[
@@ -291,13 +346,36 @@ export default function AnalysisMap({
                         />
                     ))}
 
-                    {raster && (
+                    {/* порядок снизу вверх: снимок → индекс → светофор */}
+                    {layers.show.image && layers.buffers.image && (
                         <RasterLayer
-                            buffer={raster}
+                            buffer={layers.buffers.image}
+                            mode="rgb"
+                            opacity={1}
+                            zIndex={1}
+                            {...fitProps}
+                        />
+                    )}
+
+                    {layers.show.index && layers.buffers.index && (
+                        <RasterLayer
+                            key={layers.selectedIndex}
+                            buffer={layers.buffers.index}
+                            mode="gray"
                             opacity={opacity}
+                            zIndex={2}
                             onStats={setStats}
-                            fitKey={analysisId}
-                            fittedKeyRef={fittedKeyRef}
+                            {...fitProps}
+                        />
+                    )}
+
+                    {layers.show.traffic && layers.buffers.traffic && (
+                        <RasterLayer
+                            buffer={layers.buffers.traffic}
+                            mode="traffic"
+                            opacity={opacity}
+                            zIndex={3}
+                            {...fitProps}
                         />
                     )}
                 </MapContainer>

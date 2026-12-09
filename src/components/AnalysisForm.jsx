@@ -1,10 +1,8 @@
 import { useEffect, useState } from "react";
-
 import {
-  featureToPoints,
-  isSelfIntersecting,
-  pointsToFeature,
-  validatePolygon,
+    featureToPoints,
+    pointsToFeature,
+    validatePolygon
 } from "../utils/geo";
 
 export default function AnalysisForm({
@@ -19,8 +17,12 @@ export default function AnalysisForm({
     const [dateStart, setDateStart] = useState("2025-05-01");
     const [dateEnd, setDateEnd] = useState("2025-09-30");
     const [cloudMax, setCloudMax] = useState(20);
+    const [autoAnalysis, setAutoAnalysis] = useState(true);
     const [error, setError] = useState("");
 
+    const validation = closed ? validatePolygon(points) : null;
+
+    // точки с карты -> текст GeoJSON
     useEffect(() => {
         setGeoJson(
             closed && points.length >= 3
@@ -29,6 +31,7 @@ export default function AnalysisForm({
         );
     }, [points, closed]);
 
+    // ручное редактирование GeoJSON -> точки на карте
     function handleGeoJsonBlur() {
         if (!geoJson.trim()) return;
 
@@ -53,19 +56,16 @@ export default function AnalysisForm({
         setError("");
 
         if (points.length < 3 || !closed) {
-            setError("Нарисуйте на карте полигон и замкните его (клик по первой точке или кнопка «Замкнуть");
+            setError(
+                "Нарисуйте на карте область и замкните её (клик по первой точке или кнопка «Замкнуть»)."
+            );
             return;
         }
 
-        const validation = validatePolygon(points);
+        const result = validatePolygon(points);
 
-        if (!validation.valid) {
-            setError(validation.error);
-            return;
-        }
-
-        if (isSelfIntersecting(points)) {
-            setError("Границы полигона пересекаются.");
+        if (!result.valid) {
+            setError(result.error);
             return;
         }
 
@@ -79,7 +79,8 @@ export default function AnalysisForm({
                 geoJson: JSON.stringify(pointsToFeature(points)),
                 dateStart,
                 dateEnd,
-                cloudMax: Number(cloudMax)
+                cloudMax: Number(cloudMax),
+                autoAnalysis
             });
         } catch (err) {
             setError(err.message);
@@ -90,19 +91,36 @@ export default function AnalysisForm({
         <section className="panel">
             <h2>Новый анализ</h2>
             <p className="section-description">
-                Нарисуйте территорию на карте или вставьте GeoJSON.
+                Нарисуйте территорию на карте и задайте параметры анализа.
             </p>
 
             <form onSubmit={handleSubmit}>
-                <label htmlFor="geoJson">GeoJSON территории</label>
-                <textarea
-                    id="geoJson"
-                    className="geojson-input"
-                    value={geoJson}
-                    placeholder="Появится после того, как вы замкнёте полигон на карте"
-                    onChange={(e) => setGeoJson(e.target.value)}
-                    onBlur={handleGeoJsonBlur}
-                />
+                <div
+                    className={`area-summary ${
+                        validation && !validation.valid ? "invalid" : ""
+                    }`}
+                >
+                    {!closed && "Область не выбрана: нарисуйте её на карте."}
+
+                    {closed && validation?.valid &&
+                        `Область выбрана: ${points.length} вершин, ≈ ${validation.areaKm2.toFixed(1)} км².`}
+
+                    {closed && validation && !validation.valid &&
+                        validation.error}
+                </div>
+
+                <details className="geojson-details">
+                    <summary>GeoJSON территории (для опытных пользователей)</summary>
+
+                    <textarea
+                        id="geoJson"
+                        className="geojson-input"
+                        value={geoJson}
+                        placeholder="Появится после того, как вы замкнёте полигон на карте. Можно вставить свой GeoJSON."
+                        onChange={(e) => setGeoJson(e.target.value)}
+                        onBlur={handleGeoJsonBlur}
+                    />
+                </details>
 
                 <div className="form-row">
                     <div>
@@ -139,6 +157,15 @@ export default function AnalysisForm({
                     value={cloudMax}
                     onChange={(e) => setCloudMax(e.target.value)}
                 />
+
+                <label className="check form-check">
+                    <input
+                        type="checkbox"
+                        checked={autoAnalysis}
+                        onChange={(e) => setAutoAnalysis(e.target.checked)}
+                    />
+                    Автоматически провести анализ (рассчитать слой-светофор)
+                </label>
 
                 {error && <p className="error-message">{error}</p>}
 

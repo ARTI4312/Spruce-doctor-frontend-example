@@ -1,14 +1,15 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
+    calculateTrafficLight,
     createAnalysis as createAnalysisRequest,
     getAnalysis,
     getAnalysisResults,
-    getResultRaster,
     downloadAnalysisResult,
     downloadResultsArchive,
     deleteAnalysis
 } from "../api/analysisApi";
+import { TRAFFIC_LIGHT_LAYER } from "../config/layers";
 
 function saveBlob(blob, fileName) {
     const url = URL.createObjectURL(blob);
@@ -24,11 +25,9 @@ function saveBlob(blob, fileName) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
 export default function useAnalysis() {
-    const [selectedIndex, setSelectedIndex] = useState(null);
-    const [raster, setRaster] = useState(null);
-    const [rasterLoading, setRasterLoading] = useState(false);
-    const rasterCache = useRef(new Map());
     const [analysis, setAnalysis] = useState(null);
     const [results, setResults] = useState([]);
 
@@ -39,8 +38,13 @@ export default function useAnalysis() {
     const [refreshing, setRefreshing] = useState(false);
     const [deleting, setDeleting] = useState(false);
     const [downloading, setDownloading] = useState(null);
+    const [calculatingId, setCalculatingId] = useState(null);
+    const [rasterVersion, setRasterVersion] = useState(0);
 
     const [error, setError] = useState("");
+
+    const analysisIdRef = useRef(null);
+    analysisIdRef.current = analysis?.id ?? null;
 
     const refreshAnalysis = useCallback(async (id) => {
         const task = await getAnalysis(id);
@@ -183,6 +187,50 @@ export default function useAnalysis() {
         }
     };
 
+    // Расчёт светофора: из результатов (id по умолчанию — выбранный анализ)
+    // или из истории (id строки)
+    const handleCalculateTrafficLight = async (id = analysis?.id) => {
+        if (!id) return;
+
+        setCalculatingId(id);
+        setError("");
+
+        try {
+            await calculateTrafficLight(id);
+
+            // ждём появления слоя (до ~3 минут), если бэкенд считает асинхронно
+            let ready = false;
+
+            for (let attempt = 0; attempt < 60 && !ready; attempt++) {
+                const list = await getAnalysisResults(id);
+
+                ready =
+                    Array.isArray(list) &&
+                    list.some((r) => r.indexName === TRAFFIC_LIGHT_LAYER);
+
+                if (!ready) await sleep(3000);
+            }
+
+            if (!ready) {
+                setError(
+                    "Расчёт светофора ещё не завершён. Нажмите «Обновить» чуть позже."
+                );
+            }
+
+            setRasterVersion(current => current + 1);
+
+            if (id === analysisIdRef.current) {
+                await refreshAnalysis(id);
+            }
+
+            setHistoryRefreshKey(current => current + 1);
+        } catch (err) {
+            setError(err.message);
+        } finally {
+            setCalculatingId(null);
+        }
+    };
+
     useEffect(() => {
         if (
             !analysis ||
@@ -222,61 +270,11 @@ export default function useAnalysis() {
         };
     }, [analysis]);
 
-    const indexNames = results.map((r) => r.indexName);
-    const indexKey = indexNames.join(",");
-
-    useEffect(() => {
-        if (!analysis || analysis.status !== "COMPLETED" || !indexKey) {
-            setRaster(null);
-            return;
-        }
-
-        const names = indexKey.split(",");
-
-        if (!names.includes(selectedIndex)) {
-            setSelectedIndex(names[0]);
-            return;
-        }
-
-        const cacheKey = `${analysis.id}:${selectedIndex}`;
-        const cached = rasterCache.current.get(cacheKey);
-
-        if (cached) {
-            setRaster(cached);
-            return;
-        }
-
-        let cancelled = false;
-
-        setRaster(null);
-        setRasterLoading(true);
-
-        getResultRaster(analysis.id, selectedIndex)
-            .then((buffer) => {
-                if (cancelled) return;
-
-                rasterCache.current.set(cacheKey, buffer);
-                setRaster(buffer);
-            })
-            .catch((err) => {
-                if (!cancelled) setError(err.message);
-            })
-            .finally(() => {
-                if (!cancelled) setRasterLoading(false);
-            });
-
-        return () => {
-            cancelled = true;
-        };
-    }, [analysis?.id, analysis?.status, indexKey, selectedIndex]);
+    const trafficLightReady =
+        results.some((r) => r.indexName === TRAFFIC_LIGHT_LAYER) ||
+        Boolean(analysis?.trafficLightCalculated);
 
     return {
-        raster,
-        rasterLoading,
-        indexNames,
-        selectedIndex,
-        setSelectedIndex,
-
         analysis,
         results,
         searchId,
@@ -286,6 +284,9 @@ export default function useAnalysis() {
         refreshing,
         deleting,
         downloading,
+        calculatingId,
+        trafficLightReady,
+        rasterVersion,
         error,
         setError,
 
@@ -297,6 +298,7 @@ export default function useAnalysis() {
         handleRefresh,
         handleDelete,
         handleDownload,
-        handleDownloadArchive
+        handleDownloadArchive,
+        handleCalculateTrafficLight
     };
 }
