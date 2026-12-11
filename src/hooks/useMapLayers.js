@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 
 import useRaster from "./useRaster";
@@ -6,7 +5,6 @@ import useRaster from "./useRaster";
 import { getForestAnalysisRaster } from "../api/analysisApi";
 
 import {
-    FINAL_IMAGE_LAYER,
     SPECIAL_LAYERS,
     TRAFFIC_LIGHT_LAYER
 } from "../config/layers";
@@ -23,20 +21,15 @@ export default function useMapLayers(
 
     const completed = analysis?.status === "COMPLETED";
 
-    const names = results.map(result => result.indexName);
-
-    const indexNames = names.filter(
-        name => !SPECIAL_LAYERS.includes(name)
-    );
-
-    const hasImage = names.includes(FINAL_IMAGE_LAYER);
+    const indexNames = results
+        .map(result => result.indexName)
+        .filter(name => !SPECIAL_LAYERS.includes(name));
 
     const hasTraffic =
         forestTask?.sourceAnalysisId === analysis?.id &&
         forestTask?.status === "COMPLETED";
 
     const availableLayers = [
-        ...(hasImage ? ["image"] : []),
         ...(indexNames.length > 0 ? ["index"] : []),
         ...(hasTraffic ? ["traffic"] : [])
     ];
@@ -51,7 +44,6 @@ export default function useMapLayers(
         }
     }, [
         activeLayer,
-        hasImage,
         hasTraffic,
         indexNames.length
     ]);
@@ -61,20 +53,10 @@ export default function useMapLayers(
             ? selectedIndex
             : indexNames[0] ?? null;
 
-    const image = useRaster(
-        analysis?.id,
-        hasImage ? FINAL_IMAGE_LAYER : null,
-        activeLayer === "image" && completed,
-        0,
-        onError
-    );
-
     const index = useRaster(
         analysis?.id,
         activeIndex,
-        activeLayer === "index" &&
-        completed &&
-        Boolean(activeIndex),
+        activeLayer === "index" && completed && Boolean(activeIndex),
         0,
         onError
     );
@@ -96,19 +78,13 @@ export default function useMapLayers(
         setSelectedIndex,
 
         indexNames,
-
-        hasImage,
         hasTraffic,
 
         buffers: {
-            image: image.buffer,
             index: index.buffer,
             traffic: traffic.buffer
         },
 
-        loading:
-            image.loading ||
-            index.loading ||
-            traffic.loading
+        loading: index.loading || traffic.loading
     };
 }

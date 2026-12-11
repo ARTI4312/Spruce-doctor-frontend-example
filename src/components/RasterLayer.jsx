@@ -82,15 +82,14 @@ export default function RasterLayer({
                     bounds: createdLayer.getBounds()
                 });
 
-                if (
-                    fittedKeyRef &&
-                    fittedKeyRef.current !== fitKey
-                ) {
+                if (!fittedKeyRef || fittedKeyRef.current !== fitKey) {
                     map.fitBounds(createdLayer.getBounds(), {
                         padding: [24, 24]
                     });
 
-                    fittedKeyRef.current = fitKey;
+                    if (fittedKeyRef) {
+                        fittedKeyRef.current = fitKey;
+                    }
                 }
 
                 logRasterLayers(map, "AFTER ADD");
@@ -124,7 +123,6 @@ export default function RasterLayer({
     }, [
         buffer,
         map,
-        opacity,
         zIndex,
         fitKey,
         fittedKeyRef

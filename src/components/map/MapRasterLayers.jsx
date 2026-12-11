@@ -17,7 +17,7 @@ export default function MapRasterLayers({
     return (
         <RasterLayer
             buffer={selectedBuffer}
-            opacity={activeLayer === "image" ? 1 : opacity}
+            opacity={opacity}
             zIndex={1}
             {...fitProps}
         />
