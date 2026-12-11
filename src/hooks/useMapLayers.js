@@ -29,16 +29,16 @@ export default function useMapLayers(
     );
 
     const hasImage = names.includes(FINAL_IMAGE_LAYER);
-    const hasTraffic = forestTask?.status === "COMPLETED";
+    const hasTraffic =
+        forestTask?.sourceAnalysisId === analysis?.id &&
+        forestTask?.status === "COMPLETED";
 
-    // Доступные для выбора слои.
     const availableLayers = [
         ...(hasImage ? ["image"] : []),
         ...(indexNames.length > 0 ? ["index"] : []),
         ...(hasTraffic ? ["traffic"] : [])
     ];
 
-    // Если выбранный слой стал недоступен, выбираем первый доступный.
     useEffect(() => {
         if (!availableLayers.includes(activeLayer)) {
             setActiveLayer(availableLayers[0] ?? null);

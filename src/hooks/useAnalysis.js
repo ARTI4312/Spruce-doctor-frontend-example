@@ -71,6 +71,7 @@ export default function useAnalysis() {
     const analysisIdRef = useRef(null);
     analysisIdRef.current = analysis?.id ?? null;
 
+
     const refreshAnalysis = useCallback(async (id) => {
         const task = await getAnalysis(id);
         const resultList = await getAnalysisResults(id);
@@ -79,11 +80,8 @@ export default function useAnalysis() {
         setResults(Array.isArray(resultList) ? resultList : []);
         setSearchId(id);
 
-        setForestTask(null);
-
         try {
             const forestResponse = await getAllForestAnalyses();
-
             const forestTasks = extractForestTasks(forestResponse);
 
             const matchingForestTask = findLatestForestTask(
@@ -93,8 +91,11 @@ export default function useAnalysis() {
 
             setForestTask(matchingForestTask);
         } catch (err) {
-
-            setForestTask(null);
+            // Не сбрасываем предыдущую задачу при временной ошибке запроса.
+            console.error(
+                "Не удалось обновить состояние классификации:",
+                err
+            );
 
             setError(
                 `Не удалось загрузить состояние классификации: ${err.message}`
@@ -103,6 +104,7 @@ export default function useAnalysis() {
 
         return task;
     }, []);
+
 
     const handleCreate = async (parameters) => {
         setLoading(true);
@@ -438,6 +440,7 @@ export default function useAnalysis() {
     ]);
 
     const trafficLightReady =
+        forestTask?.sourceAnalysisId === analysis?.id &&
         forestTask?.status === "COMPLETED";
 
     return {
