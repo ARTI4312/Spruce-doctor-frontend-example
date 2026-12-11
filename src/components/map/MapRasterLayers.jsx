@@ -1,4 +1,3 @@
-
 import RasterLayer from "../RasterLayer";
 
 export default function MapRasterLayers({

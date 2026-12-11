@@ -56,7 +56,9 @@ export default function useMapLayers(
     const index = useRaster(
         analysis?.id,
         activeIndex,
-        activeLayer === "index" && completed && Boolean(activeIndex),
+        activeLayer === "index" &&
+        completed &&
+        Boolean(activeIndex),
         0,
         onError
     );

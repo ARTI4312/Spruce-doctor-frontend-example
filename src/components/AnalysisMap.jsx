@@ -39,7 +39,6 @@ export default function AnalysisMap({
     const invalid = validation && !validation.valid;
 
     const hasAnyLayer =
-        layers.hasImage ||
         layers.indexNames.length > 0 ||
         layers.hasTraffic;
 
