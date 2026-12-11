@@ -46,25 +46,44 @@ export default function RasterLayer({
                     ]
                 });
 
+                const noDataValue = georaster.noDataValue;
+
                 const layer = new GeoRasterLayer({
                     georaster,
                     opacity: opacityRef.current,
                     zIndex,
-                    resolution: 256
+                    resolution: 256,
+
+                    pixelValuesToColorFn: values => {
+                        const value = values[0];
+
+                        if (
+                            value === null ||
+                            value === undefined ||
+                            value === noDataValue
+                        ) {
+                            return null;
+                        }
+
+                        // Стандартное отображение остальных значений
+                        return undefined;
+                    }
                 });
 
                 layer.addTo(map);
                 layerRef.current = layer;
 
                 if (!fittedKeyRef || fittedKeyRef.current !== fitKey) {
-                    map.fitBounds(layer.getBounds(), { padding: [24, 24] });
+                    map.fitBounds(layer.getBounds(), {
+                        padding: [24, 24]
+                    });
 
                     if (fittedKeyRef) {
                         fittedKeyRef.current = fitKey;
                     }
                 }
             })
-            .catch((err) => {
+            .catch(err => {
                 console.error("Не удалось отобразить GeoTIFF:", err);
             });
 
