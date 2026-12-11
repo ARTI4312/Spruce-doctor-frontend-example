@@ -71,6 +71,18 @@ export default function RasterLayer({
                 });
 
                 createdLayer.addTo(map);
+                const containers = map.getContainer().querySelectorAll(
+                    ".leaflet-layer"
+                );
+
+                console.log("[LEAFLET DOM]", {
+                    layerContainers: containers.length,
+                    containers: Array.from(containers).map(container => ({
+                        className: container.className,
+                        canvases: container.querySelectorAll("canvas").length,
+                        images: container.querySelectorAll("img").length
+                    }))
+                });
                 layerRef.current = createdLayer;
 
                 const rasterLayers = [];
@@ -112,16 +124,11 @@ export default function RasterLayer({
 
             if (createdLayer && map.hasLayer(createdLayer)) {
                 map.removeLayer(createdLayer);
-
-                console.log("[AFTER REMOVE]", {
-                    hasOldLayer: map.hasLayer(createdLayer),
-                    rasterLayersCount: (() => {
-                        let count = 0;
-                        map.eachLayer(layer => {
-                            if (layer instanceof GeoRasterLayer) count++;
-                        });
-                        return count;
-                    })()
+                console.log("[LEAFLET DOM AFTER REMOVE]", {
+                    layerContainers: map.getContainer().querySelectorAll(".leaflet-layer").length,
+                    canvases: map.getContainer().querySelectorAll(
+                        ".leaflet-layer canvas"
+                    ).length
                 });
             }
 
