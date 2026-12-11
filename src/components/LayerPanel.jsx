@@ -1,4 +1,3 @@
-
 export default function LayerPanel({
                                        layers,
                                        hasAnyLayer,
@@ -18,13 +17,17 @@ export default function LayerPanel({
                 </p>
             ) : (
                 <div className="layer-list">
+
                     {layers.hasImage && (
                         <div className="layer-item">
                             <label className="check">
                                 <input
-                                    type="checkbox"
-                                    checked={layers.show.image}
-                                    onChange={() => layers.toggle("image")}
+                                    type="radio"
+                                    name="map-layer"
+                                    checked={layers.activeLayer === "image"}
+                                    onChange={() =>
+                                        layers.setActiveLayer("image")
+                                    }
                                 />
                                 Итоговый снимок
                             </label>
@@ -35,9 +38,12 @@ export default function LayerPanel({
                         <div className="layer-item">
                             <label className="check">
                                 <input
-                                    type="checkbox"
-                                    checked={layers.show.index}
-                                    onChange={() => layers.toggle("index")}
+                                    type="radio"
+                                    name="map-layer"
+                                    checked={layers.activeLayer === "index"}
+                                    onChange={() =>
+                                        layers.setActiveLayer("index")
+                                    }
                                 />
                                 Индекс
                             </label>
@@ -47,7 +53,7 @@ export default function LayerPanel({
                                 onChange={event =>
                                     layers.setSelectedIndex(event.target.value)
                                 }
-                                disabled={!layers.show.index}
+                                disabled={layers.activeLayer !== "index"}
                             >
                                 {layers.indexNames.map(name => (
                                     <option key={name} value={name}>
@@ -62,32 +68,37 @@ export default function LayerPanel({
                         <div className="layer-item">
                             <label className="check">
                                 <input
-                                    type="checkbox"
-                                    checked={layers.show.traffic}
-                                    onChange={() => layers.toggle("traffic")}
+                                    type="radio"
+                                    name="map-layer"
+                                    checked={layers.activeLayer === "traffic"}
+                                    onChange={() =>
+                                        layers.setActiveLayer("traffic")
+                                    }
                                 />
                                 Светофор
                             </label>
                         </div>
                     )}
 
-                    <div className="layer-slider">
-                        <span>
-                            Прозрачность индекса и светофора:{" "}
-                            {Math.round(opacity * 100)}%
-                        </span>
+                    {layers.activeLayer !== "image" && (
+                        <div className="layer-slider">
+                            <span>
+                                Прозрачность слоя:{" "}
+                                {Math.round(opacity * 100)}%
+                            </span>
 
-                        <input
-                            type="range"
-                            min="0.1"
-                            max="1"
-                            step="0.05"
-                            value={opacity}
-                            onChange={event =>
-                                setOpacity(Number(event.target.value))
-                            }
-                        />
-                    </div>
+                            <input
+                                type="range"
+                                min="0.1"
+                                max="1"
+                                step="0.05"
+                                value={opacity}
+                                onChange={event =>
+                                    setOpacity(Number(event.target.value))
+                                }
+                            />
+                        </div>
+                    )}
                 </div>
             )}
         </section>

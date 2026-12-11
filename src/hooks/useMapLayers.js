@@ -1,10 +1,8 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import useRaster from "./useRaster";
 
-import {
-    getForestAnalysisRaster
-} from "../api/analysisApi";
+import { getForestAnalysisRaster } from "../api/analysisApi";
 
 import {
     FINAL_IMAGE_LAYER,
@@ -19,12 +17,7 @@ export default function useMapLayers(
     rasterVersion,
     onError
 ) {
-    const [show, setShow] = useState({
-        image: false,
-        index: true,
-        traffic: true
-    });
-
+    const [activeLayer, setActiveLayer] = useState("index");
     const [selectedIndex, setSelectedIndex] = useState(null);
 
     const completed = analysis?.status === "COMPLETED";
@@ -36,8 +29,27 @@ export default function useMapLayers(
     );
 
     const hasImage = names.includes(FINAL_IMAGE_LAYER);
-
     const hasTraffic = forestTask?.status === "COMPLETED";
+
+    // Доступные для выбора слои.
+    const availableLayers = [
+        ...(hasImage ? ["image"] : []),
+        ...(indexNames.length > 0 ? ["index"] : []),
+        ...(hasTraffic ? ["traffic"] : [])
+    ];
+
+    // Если выбранный слой стал недоступен, выбираем первый доступный.
+    useEffect(() => {
+        if (!availableLayers.includes(activeLayer)) {
+            setActiveLayer(availableLayers[0] ?? null);
+        }
+    }, [activeLayer, hasImage, indexNames.length, hasTraffic]);
+
+    const show = {
+        image: activeLayer === "image",
+        index: activeLayer === "index",
+        traffic: activeLayer === "traffic"
+    };
 
     const activeIndex =
         selectedIndex && indexNames.includes(selectedIndex)
@@ -69,13 +81,6 @@ export default function useMapLayers(
         getForestAnalysisRaster
     );
 
-    function toggle(name) {
-        setShow(current => ({
-            ...current,
-            [name]: !current[name]
-        }));
-    }
-
     return {
         indexNames,
         selectedIndex: activeIndex,
@@ -84,8 +89,9 @@ export default function useMapLayers(
         hasImage,
         hasTraffic,
 
+        activeLayer,
+        setActiveLayer,
         show,
-        toggle,
 
         buffers: {
             image: image.buffer,

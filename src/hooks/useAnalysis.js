@@ -265,15 +265,23 @@ export default function useAnalysis() {
         }
     };
 
-    async function handleCalculateTrafficLight(
-        sourceAnalysisId = analysis?.id
-    ) {
-        if (!sourceAnalysisId) return;
+    async function handleCalculateTrafficLight(sourceAnalysis) {
+        // Поддерживаем передачу UUID или объекта анализа.
+        const sourceAnalysisId =
+            typeof sourceAnalysis === "string"
+                ? sourceAnalysis
+                : sourceAnalysis?.id;
+
+        if (!sourceAnalysisId) {
+            setError("Не удалось определить ID исходного анализа");
+            return;
+        }
 
         setCalculatingId(sourceAnalysisId);
         setError("");
 
         try {
+            // Передаём именно UUID исходного анализа.
             let task = await calculateTrafficLight(sourceAnalysisId);
 
             if (sourceAnalysisId === analysisIdRef.current) {
@@ -301,8 +309,7 @@ export default function useAnalysis() {
 
             if (task.status === "FAILED") {
                 throw new Error(
-                    task.errorMessage ||
-                    "Не удалось выполнить классификацию леса"
+                    task.errorMessage || "Ошибка классификации леса"
                 );
             }
 
@@ -310,13 +317,11 @@ export default function useAnalysis() {
                 setError(
                     "Расчёт светофора ещё выполняется. Состояние задачи будет обновляться автоматически."
                 );
-
                 return;
             }
 
             if (sourceAnalysisId === analysisIdRef.current) {
                 setRasterVersion(current => current + 1);
-
                 await refreshAnalysis(sourceAnalysisId);
             }
 

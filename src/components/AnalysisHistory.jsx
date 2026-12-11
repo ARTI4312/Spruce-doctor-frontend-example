@@ -80,10 +80,17 @@ export default function AnalysisHistory({
 
                     const existing = tasksByAnalysisId[sourceId];
 
-                    if (
-                        !existing ||
-                        new Date(task.createdAt) > new Date(existing.createdAt)
-                    ) {
+                    const taskDate = new Date(
+                        task.updatedAt ?? task.createdAt ?? 0
+                    ).getTime();
+
+                    const existingDate = existing
+                        ? new Date(
+                            existing.updatedAt ?? existing.createdAt ?? 0
+                        ).getTime()
+                        : 0;
+
+                    if (!existing || taskDate > existingDate) {
                         tasksByAnalysisId[sourceId] = task;
                     }
                 });

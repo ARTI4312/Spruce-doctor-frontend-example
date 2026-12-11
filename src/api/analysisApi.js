@@ -12,8 +12,16 @@ async function request(url, options = {}) {
     if (!response.ok) {
         const errorText = await response.text();
 
+        let message = errorText;
+
+        try {
+            const errorData = JSON.parse(errorText);
+            message = errorData.message || errorData.error || errorText;
+        } catch {
+        }
+
         throw new Error(
-            errorText || `HTTP error: ${response.status}`
+            message || `HTTP error: ${response.status}`
         );
     }
 
