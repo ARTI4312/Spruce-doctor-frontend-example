@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import { getResultRaster } from "../api/analysisApi";
 
@@ -28,6 +29,8 @@ export default function useRaster(
             return;
         }
 
+        let cancelled = false;
+
         const cached = cache.get(key);
 
         if (cached) {
@@ -35,8 +38,6 @@ export default function useRaster(
             setLoading(false);
             return;
         }
-
-        let cancelled = false;
 
         setLoading(true);
 
@@ -47,9 +48,9 @@ export default function useRaster(
                 cache.set(key, buffer);
                 setState({ key, buffer });
             })
-            .catch(err => {
+            .catch(error => {
                 if (!cancelled) {
-                    onError?.(err.message);
+                    onError?.(error.message);
                 }
             })
             .finally(() => {
@@ -64,7 +65,9 @@ export default function useRaster(
     }, [key, enabled, loader, resourceId, name, onError]);
 
     return {
-        buffer: state.key === key ? state.buffer : null,
-        loading: loading && enabled
+        buffer: enabled && state.key === key
+            ? state.buffer
+            : null,
+        loading: enabled && loading
     };
 }

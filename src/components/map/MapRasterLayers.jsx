@@ -22,6 +22,15 @@ export default function MapRasterLayers({ layers, opacity, fitProps }) {
         return null;
     }
 
+    console.log("Активный слой:", {
+        activeLayer: layers.activeLayer,
+        selectedIndex: layers.selectedIndex,
+        show: layers.show,
+        hasImageBuffer: Boolean(layers.buffers.image),
+        hasIndexBuffer: Boolean(layers.buffers.index),
+        hasTrafficBuffer: Boolean(layers.buffers.traffic)
+    });
+
     return (
         <RasterLayer
             key={activeKey}
