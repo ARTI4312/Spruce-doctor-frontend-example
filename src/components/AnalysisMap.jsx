@@ -1,51 +1,28 @@
+
 import { useRef, useState } from "react";
 import {
     MapContainer,
-    Marker,
-    Polygon,
-    Polyline,
-    TileLayer,
-    useMapEvents
+    TileLayer
 } from "react-leaflet";
-import L from "leaflet";
 
-import RasterLayer from "./RasterLayer";
+import MapDrawing from "./map/MapDrawing";
+import MapRasterLayers from "./map/MapRasterLayers";
+import DrawingControls from "./map/DrawingControls";
+import AreaSummary from "./map/AreaSummary";
+
 import LayerPanel from "./LayerPanel";
 import GeoJsonPanel from "./GeoJsonPanel";
+
 import { validatePolygon } from "../utils/geo";
 
-const vertexIcon = L.divIcon({
-    className: "vertex-icon",
-    iconSize: [14, 14],
-    iconAnchor: [7, 7]
-});
-
-const firstVertexIcon = L.divIcon({
-    className: "vertex-icon vertex-first",
-    iconSize: [20, 20],
-    iconAnchor: [10, 10]
-});
-
-function ClickHandler({ enabled, onAdd }) {
-    useMapEvents({
-        click(event) {
-            if (enabled) {
-                onAdd([event.latlng.lat, event.latlng.lng]);
-            }
-        }
-    });
-
-    return null;
-}
-
 export default function AnalysisMap({
-    analysisId,
-    points,
-    onPointsChange,
-    closed,
-    onClosedChange,
-    layers
-}) {
+                                        analysisId,
+                                        points,
+                                        onPointsChange,
+                                        closed,
+                                        onClosedChange,
+                                        layers
+                                    }) {
     const [drawing, setDrawing] = useState(false);
     const [notice, setNotice] = useState("");
     const [opacity, setOpacity] = useState(0.75);
@@ -62,7 +39,9 @@ export default function AnalysisMap({
     const invalid = validation && !validation.valid;
 
     const hasAnyLayer =
-        layers.hasImage || layers.indexNames.length > 0 || layers.hasTraffic;
+        layers.hasImage ||
+        layers.indexNames.length > 0 ||
+        layers.hasTraffic;
 
     function addPoint(point) {
         if (closed) return;
@@ -73,8 +52,10 @@ export default function AnalysisMap({
 
     function movePoint(index, latlng) {
         onPointsChange(
-            points.map((p, i) =>
-                i === index ? [latlng.lat, latlng.lng] : p
+            points.map((point, i) =>
+                i === index
+                    ? [latlng.lat, latlng.lng]
+                    : point
             )
         );
     }
@@ -107,12 +88,6 @@ export default function AnalysisMap({
         setDrawing(false);
     }
 
-    function handleVertexClick(index) {
-        if (drawing && index === 0 && canClose) {
-            closePolygon();
-        }
-    }
-
     let summary;
 
     if (notice) {
@@ -139,7 +114,10 @@ export default function AnalysisMap({
         };
     }
 
-    const fitProps = { fitKey: analysisId, fittedKeyRef };
+    const fitProps = {
+        fitKey: analysisId,
+        fittedKeyRef
+    };
 
     return (
         <section className="workspace">
@@ -157,89 +135,21 @@ export default function AnalysisMap({
                             url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                         />
 
-                        <ClickHandler
-                            enabled={drawing && !closed}
+                        <MapDrawing
+                            points={points}
+                            closed={closed}
+                            drawing={drawing}
+                            invalid={invalid}
                             onAdd={addPoint}
+                            onMove={movePoint}
+                            onClose={closePolygon}
                         />
 
-                        {closed ? (
-                            <Polygon
-                                positions={points}
-                                pathOptions={{
-                                    color: invalid ? "#b42318" : "#286b45",
-                                    fillOpacity: 0.12
-                                }}
-                            />
-                        ) : (
-                            <>
-                                {points.length >= 2 && (
-                                    <Polyline
-                                        positions={points}
-                                        pathOptions={{ color: "#286b45" }}
-                                    />
-                                )}
-
-                                {points.length >= 3 && (
-                                    <Polyline
-                                        positions={[
-                                            points[points.length - 1],
-                                            points[0]
-                                        ]}
-                                        pathOptions={{
-                                            color: "#286b45",
-                                            dashArray: "6 8",
-                                            opacity: 0.6
-                                        }}
-                                    />
-                                )}
-                            </>
-                        )}
-
-                        {points.map((point, index) => (
-                            <Marker
-                                key={index}
-                                position={point}
-                                icon={
-                                    index === 0 && canClose
-                                        ? firstVertexIcon
-                                        : vertexIcon
-                                }
-                                draggable
-                                eventHandlers={{
-                                    click: () => handleVertexClick(index),
-                                    dragend: (e) =>
-                                        movePoint(index, e.target.getLatLng())
-                                }}
-                            />
-                        ))}
-
-                        {layers.show.image && layers.buffers.image && (
-                            <RasterLayer
-                                buffer={layers.buffers.image}
-                                opacity={1}
-                                zIndex={1}
-                                {...fitProps}
-                            />
-                        )}
-
-                        {layers.show.index && layers.buffers.index && (
-                            <RasterLayer
-                                key={layers.selectedIndex}
-                                buffer={layers.buffers.index}
-                                opacity={opacity}
-                                zIndex={2}
-                                {...fitProps}
-                            />
-                        )}
-
-                        {layers.show.traffic && layers.buffers.traffic && (
-                            <RasterLayer
-                                buffer={layers.buffers.traffic}
-                                opacity={opacity}
-                                zIndex={3}
-                                {...fitProps}
-                            />
-                        )}
+                        <MapRasterLayers
+                            layers={layers}
+                            opacity={opacity}
+                            fitProps={fitProps}
+                        />
                     </MapContainer>
 
                     {drawing && (
@@ -253,7 +163,6 @@ export default function AnalysisMap({
                             Загрузка слоя…
                         </div>
                     )}
-
                 </div>
 
                 <GeoJsonPanel
@@ -271,51 +180,20 @@ export default function AnalysisMap({
                         Область анализа
                     </h2>
 
-                    <div className="tool-buttons">
-                        <button
-                            type="button"
-                            className={`tool-btn ${drawing ? "active" : "primary"}`}
-                            onClick={() => setDrawing((v) => !v)}
-                            disabled={closed}
-                        >
-                            <span className="tool-icon">✎</span>
-                            {drawing ? "Остановить рисование" : "Рисовать"}
-                        </button>
+                    <DrawingControls
+                        drawing={drawing}
+                        closed={closed}
+                        canClose={canClose}
+                        hasPoints={points.length > 0}
+                        onToggleDrawing={() =>
+                            setDrawing(value => !value)
+                        }
+                        onClose={closePolygon}
+                        onUndo={undoPoint}
+                        onClear={clearPoints}
+                    />
 
-                        <button
-                            type="button"
-                            className="tool-btn"
-                            onClick={closePolygon}
-                            disabled={!canClose}
-                        >
-                            <span className="tool-icon">✓</span>
-                            Замкнуть
-                        </button>
-
-                        <button
-                            type="button"
-                            className="tool-btn"
-                            onClick={undoPoint}
-                            disabled={!points.length}
-                        >
-                            <span className="tool-icon">↶</span>
-                            Отменить точку
-                        </button>
-
-                        <button
-                            type="button"
-                            className="tool-btn danger"
-                            onClick={clearPoints}
-                            disabled={!points.length}
-                        >
-                            <span className="tool-icon">✕</span>
-                            Очистить
-                        </button>
-                    </div>
-
-                    <div className={`area-summary ${summary.tone}`}>
-                        {summary.text}
-                    </div>
+                    <AreaSummary summary={summary} />
                 </section>
 
                 <LayerPanel
