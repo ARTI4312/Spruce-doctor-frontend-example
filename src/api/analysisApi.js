@@ -1,6 +1,9 @@
-
 export const API_BASE_URL =
     import.meta.env.VITE_API_BASE_URL || "/api/analysis";
+
+export const FOREST_ANALYSIS_BASE_URL =
+    import.meta.env.VITE_FOREST_ANALYSIS_BASE_URL ||
+    "http://localhost:3002/api/forest-analysis";
 
 export const MAX_PAGE_SIZE = Math.max(
     1,
@@ -85,16 +88,71 @@ export async function deleteAnalysis(id) {
     });
 }
 
-export async function getResultRaster(id, indexName) {
+// POST /api/forest-analysis/{id}
+export async function calculateTrafficLight(id) {
     const response = await request(
-        `${API_BASE_URL}/${id}/results/${indexName}`
+        `${FOREST_ANALYSIS_BASE_URL}/${id}`,
+        {
+            method: "POST"
+        }
+    );
+
+    return response.json();
+}
+
+// GET /api/forest-analysis/{id}
+export async function getForestAnalysis(id) {
+    const response = await request(
+        `${FOREST_ANALYSIS_BASE_URL}/${id}`
+    );
+
+    return response.json();
+}
+
+
+// Запуск классификации по ID исходного анализа
+export async function calculateTrafficLight(sourceAnalysisId) {
+    const response = await request(
+        `${FOREST_ANALYSIS_BASE_URL}/${sourceAnalysisId}`,
+        { method: "POST" }
+    );
+
+    return response.json();
+}
+
+// Получение статуса задачи forest-analysis по ID самой задачи
+export async function getForestAnalysis(taskId) {
+    const response = await request(
+        `${FOREST_ANALYSIS_BASE_URL}/${taskId}`
+    );
+
+    return response.json();
+}
+
+export async function getAllForestAnalyses() {
+    const response = await request(FOREST_ANALYSIS_BASE_URL);
+    return response.json();
+}
+
+export async function getForestAnalysisRaster(taskId) {
+    const response = await request(
+        `${FOREST_ANALYSIS_BASE_URL}/${taskId}/result`
     );
 
     return response.arrayBuffer();
 }
 
-export async function calculateTrafficLight(id) {
-    await request(`${API_BASE_URL}/${id}/traffic-light`, {
-        method: "POST"
-    });
+export async function getForestAnalysisInfo(taskId) {
+    const response = await request(
+        `${FOREST_ANALYSIS_BASE_URL}/${taskId}/info`
+    );
+
+    return response.json();
+}
+
+export async function deleteForestAnalysis(taskId) {
+    await request(
+        `${FOREST_ANALYSIS_BASE_URL}/${taskId}`,
+        { method: "DELETE" }
+    );
 }

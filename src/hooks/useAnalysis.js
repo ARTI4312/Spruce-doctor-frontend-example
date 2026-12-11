@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
     calculateTrafficLight,
+    getForestAnalysis,
+    getAllForestAnalyses,
     createAnalysis as createAnalysisRequest,
     getAnalysis,
     getAnalysisResults,
@@ -9,7 +11,6 @@ import {
     downloadResultsArchive,
     deleteAnalysis
 } from "../api/analysisApi";
-import { TRAFFIC_LIGHT_LAYER } from "../config/layers";
 
 function saveBlob(blob, fileName) {
     const url = URL.createObjectURL(blob);
@@ -27,6 +28,26 @@ function saveBlob(blob, fileName) {
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
+function extractForestTasks(response) {
+    if (Array.isArray(response)) {
+        return response;
+    }
+
+    if (Array.isArray(response?.items)) {
+        return response.items;
+    }
+
+    if (Array.isArray(response?.content)) {
+        return response.content;
+    }
+
+    if (Array.isArray(response?.tasks)) {
+        return response.tasks;
+    }
+
+    return [];
+}
+
 export default function useAnalysis() {
     const [analysis, setAnalysis] = useState(null);
     const [results, setResults] = useState([]);
@@ -42,6 +63,7 @@ export default function useAnalysis() {
     const [rasterVersion, setRasterVersion] = useState(0);
 
     const [error, setError] = useState("");
+    const [forestTask, setForestTask] = useState(null);
 
     const analysisIdRef = useRef(null);
     analysisIdRef.current = analysis?.id ?? null;
@@ -53,6 +75,28 @@ export default function useAnalysis() {
         setAnalysis(task);
         setResults(Array.isArray(resultList) ? resultList : []);
         setSearchId(id);
+
+        setForestTask(null);
+
+        try {
+            const forestResponse = await getAllForestAnalyses();
+
+            const forestTasks = extractForestTasks(forestResponse);
+
+            const matchingForestTask = findLatestForestTask(
+                forestTasks,
+                id
+            );
+
+            setForestTask(matchingForestTask);
+        } catch (err) {
+
+            setForestTask(null);
+
+            setError(
+                `Не удалось загрузить состояние классификации: ${err.message}`
+            );
+        }
 
         return task;
     }, []);
@@ -123,6 +167,15 @@ export default function useAnalysis() {
         }
     };
 
+    function findLatestForestTask(tasks, sourceAnalysisId) {
+        return tasks
+            .filter(task => task.sourceAnalysisId === sourceAnalysisId)
+            .sort((a, b) => {
+                return new Date(b.updatedAt ?? b.createdAt ?? 0) -
+                    new Date(a.updatedAt ?? a.createdAt ?? 0);
+            })[0] ?? null;
+    }
+
     const handleDelete = async () => {
         if (!analysis) return;
 
@@ -140,7 +193,9 @@ export default function useAnalysis() {
 
             setAnalysis(null);
             setResults([]);
+            setForestTask(null);
             setSearchId("");
+            setRasterVersion(current => current + 1);
 
             setHistoryRefreshKey(current => current + 1);
         } catch (err) {
@@ -187,49 +242,72 @@ export default function useAnalysis() {
         }
     };
 
-    // Расчёт светофора: из результатов (id по умолчанию — выбранный анализ)
-    // или из истории (id строки)
-    const handleCalculateTrafficLight = async (id = analysis?.id) => {
-        if (!id) return;
+    async function handleCalculateTrafficLight(
+        sourceAnalysisId = analysis?.id
+    ) {
+        if (!sourceAnalysisId) return;
 
-        setCalculatingId(id);
+        setCalculatingId(sourceAnalysisId);
         setError("");
 
         try {
-            await calculateTrafficLight(id);
 
-            // ждём появления слоя (до ~3 минут), если бэкенд считает асинхронно
-            let ready = false;
+            let task = await calculateTrafficLight(sourceAnalysisId);
 
-            for (let attempt = 0; attempt < 60 && !ready; attempt++) {
-                const list = await getAnalysisResults(id);
-
-                ready =
-                    Array.isArray(list) &&
-                    list.some((r) => r.indexName === TRAFFIC_LIGHT_LAYER);
-
-                if (!ready) await sleep(3000);
+            if (sourceAnalysisId === analysisIdRef.current) {
+                setForestTask(task);
             }
 
-            if (!ready) {
-                setError(
-                    "Расчёт светофора ещё не завершён. Нажмите «Обновить» чуть позже."
+            const forestTaskId = task.id;
+
+            for (let attempt = 0; attempt < 60; attempt++) {
+                if (
+                    task.status === "COMPLETED" ||
+                    task.status === "FAILED"
+                ) {
+                    break;
+                }
+
+                await sleep(3000);
+
+                task = await getForestAnalysis(forestTaskId);
+
+                if (sourceAnalysisId === analysisIdRef.current) {
+                    setForestTask(task);
+                }
+            }
+
+            if (task.status === "FAILED") {
+                throw new Error(
+                    task.errorMessage ||
+                    "Не удалось выполнить классификацию леса"
                 );
             }
 
-            setRasterVersion(current => current + 1);
+            if (task.status !== "COMPLETED") {
+                setError(
+                    "Расчёт светофора ещё выполняется. Состояние задачи будет обновляться автоматически."
+                );
 
-            if (id === analysisIdRef.current) {
-                await refreshAnalysis(id);
+                return;
+            }
+
+            if (sourceAnalysisId === analysisIdRef.current) {
+                setRasterVersion(current => current + 1);
+
+                await refreshAnalysis(sourceAnalysisId);
             }
 
             setHistoryRefreshKey(current => current + 1);
+
         } catch (err) {
-            setError(err.message);
+            setError(
+                err.message || "Ошибка расчёта светофора"
+            );
         } finally {
             setCalculatingId(null);
         }
-    };
+    }
 
     useEffect(() => {
         if (
@@ -270,9 +348,70 @@ export default function useAnalysis() {
         };
     }, [analysis]);
 
+    useEffect(() => {
+        if (!forestTask?.id) {
+            return;
+        }
+
+        if (
+            forestTask.status !== "PENDING" &&
+            forestTask.status !== "PROCESSING"
+        ) {
+            return;
+        }
+
+        if (calculatingId === forestTask.sourceAnalysisId) {
+            return;
+        }
+
+        let cancelled = false;
+
+        const poll = async () => {
+            try {
+                const updatedTask = await getForestAnalysis(forestTask.id);
+
+                if (cancelled) return;
+
+                setForestTask(updatedTask);
+
+                if (updatedTask.status === "COMPLETED") {
+                    setRasterVersion(current => current + 1);
+
+                    setHistoryRefreshKey(current => current + 1);
+                }
+
+                if (updatedTask.status === "FAILED") {
+                    setError(
+                        updatedTask.errorMessage ||
+                        "Ошибка классификации леса"
+                    );
+
+                    setHistoryRefreshKey(current => current + 1);
+                }
+
+            } catch (err) {
+                if (!cancelled) {
+                    setError(err.message);
+                }
+            }
+        };
+
+        const intervalId = setInterval(poll, 3000);
+
+        return () => {
+            cancelled = true;
+            clearInterval(intervalId);
+        };
+
+    }, [
+        forestTask?.id,
+        forestTask?.status,
+        forestTask?.sourceAnalysisId,
+        calculatingId
+    ]);
+
     const trafficLightReady =
-        results.some((r) => r.indexName === TRAFFIC_LIGHT_LAYER) ||
-        Boolean(analysis?.trafficLightCalculated);
+        forestTask?.status === "COMPLETED";
 
     return {
         analysis,
@@ -299,6 +438,7 @@ export default function useAnalysis() {
         handleDelete,
         handleDownload,
         handleDownloadArchive,
-        handleCalculateTrafficLight
+        handleCalculateTrafficLight,
+        forestTask
     };
 }

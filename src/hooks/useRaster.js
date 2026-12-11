@@ -1,28 +1,38 @@
 import { useEffect, useState } from "react";
 import { getResultRaster } from "../api/analysisApi";
 
-// кэш на уровне модуля: переключение чекбоксов не перекачивает файлы
 const cache = new Map();
 
 export default function useRaster(
-    analysisId,
+    resourceId,
     name,
     enabled,
     version = 0,
-    onError
+    onError,
+    loader = getResultRaster
 ) {
-    const key = analysisId && name ? `${analysisId}:${name}:${version}` : null;
+    const key = resourceId && name
+        ? `${resourceId}:${name}:${version}`
+        : null;
 
-    const [state, setState] = useState({ key: null, buffer: null });
+    const [state, setState] = useState({
+        key: null,
+        buffer: null
+    });
+
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (!key || !enabled) return;
+        if (!key || !enabled) {
+            setLoading(false);
+            return;
+        }
 
         const cached = cache.get(key);
 
         if (cached) {
             setState({ key, buffer: cached });
+            setLoading(false);
             return;
         }
 
@@ -30,25 +40,28 @@ export default function useRaster(
 
         setLoading(true);
 
-        getResultRaster(analysisId, name)
-            .then((buffer) => {
+        loader(resourceId, name)
+            .then(buffer => {
                 if (cancelled) return;
 
                 cache.set(key, buffer);
                 setState({ key, buffer });
             })
-            .catch((err) => {
-                if (!cancelled) onError?.(err.message);
+            .catch(err => {
+                if (!cancelled) {
+                    onError?.(err.message);
+                }
             })
             .finally(() => {
-                if (!cancelled) setLoading(false);
+                if (!cancelled) {
+                    setLoading(false);
+                }
             });
 
         return () => {
             cancelled = true;
         };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [key, enabled]);
+    }, [key, enabled, loader, resourceId, name, onError]);
 
     return {
         buffer: state.key === key ? state.buffer : null,

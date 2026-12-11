@@ -48,9 +48,7 @@ function getStatusLabel(status) {
 export default function AnalysisHistory({
     onSelect,
     selectedAnalysisId,
-    refreshKey,
-    onCalculateTrafficLight,
-    calculatingId
+    refreshKey
 }) {
     const [items, setItems] = useState([]);
     const [page, setPage] = useState(1);
@@ -141,8 +139,7 @@ export default function AnalysisHistory({
                                     <th>Создан</th>
                                     <th>Статус</th>
                                     <th>Светофор</th>
-                                    <th>Действие</th>
-                                    <th>Действие</th>
+                                    <th></th>
                                 </tr>
                             </thead>
 
@@ -182,6 +179,9 @@ export default function AnalysisHistory({
                                             </span>
                                         </td>
 
+                                        <td>
+                                            
+                                        </td>
                                         <td>
                                             <button
                                                 className="history-open-button"

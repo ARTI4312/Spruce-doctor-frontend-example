@@ -1,6 +1,11 @@
 import { useState } from "react";
 
 import useRaster from "./useRaster";
+
+import {
+    getForestAnalysisRaster
+} from "../api/analysisApi";
+
 import {
     FINAL_IMAGE_LAYER,
     SPECIAL_LAYERS,
@@ -10,32 +15,37 @@ import {
 export default function useMapLayers(
     analysis,
     results,
+    forestTask,
     rasterVersion,
     onError
 ) {
-    // что показано на карте по умолчанию
     const [show, setShow] = useState({
         image: false,
         index: true,
         traffic: true
     });
+
     const [selectedIndex, setSelectedIndex] = useState(null);
 
     const completed = analysis?.status === "COMPLETED";
-    const names = results.map((r) => r.indexName);
 
-    const indexNames = names.filter((n) => !SPECIAL_LAYERS.includes(n));
+    const names = results.map(result => result.indexName);
+
+    const indexNames = names.filter(
+        name => !SPECIAL_LAYERS.includes(name)
+    );
+
     const hasImage = names.includes(FINAL_IMAGE_LAYER);
-    const hasTraffic = names.includes(TRAFFIC_LIGHT_LAYER);
 
-    const activeIndex = indexNames.includes(selectedIndex)
-        ? selectedIndex
-        : indexNames[0] ?? null;
+    const hasTraffic = forestTask?.status === "COMPLETED";
 
-    const id = analysis?.id;
+    const activeIndex =
+        selectedIndex && indexNames.includes(selectedIndex)
+            ? selectedIndex
+            : indexNames[0] ?? null;
 
     const image = useRaster(
-        id,
+        analysis?.id,
         hasImage ? FINAL_IMAGE_LAYER : null,
         show.image && completed,
         0,
@@ -43,35 +53,49 @@ export default function useMapLayers(
     );
 
     const index = useRaster(
-        id,
+        analysis?.id,
         activeIndex,
-        show.index && completed,
+        show.index && completed && Boolean(activeIndex),
         0,
         onError
     );
 
     const traffic = useRaster(
-        id,
-        hasTraffic ? TRAFFIC_LIGHT_LAYER : null,
-        show.traffic && completed,
+        forestTask?.id,
+        TRAFFIC_LIGHT_LAYER,
+        show.traffic && hasTraffic,
         rasterVersion,
-        onError
+        onError,
+        getForestAnalysisRaster
     );
+
+    function toggle(name) {
+        setShow(current => ({
+            ...current,
+            [name]: !current[name]
+        }));
+    }
 
     return {
         indexNames,
         selectedIndex: activeIndex,
         setSelectedIndex,
+
         hasImage,
         hasTraffic,
+
         show,
-        toggle: (name) =>
-            setShow((current) => ({ ...current, [name]: !current[name] })),
+        toggle,
+
         buffers: {
             image: image.buffer,
             index: index.buffer,
             traffic: traffic.buffer
         },
-        loading: image.loading || index.loading || traffic.loading
+
+        loading:
+            image.loading ||
+            index.loading ||
+            traffic.loading
     };
 }
