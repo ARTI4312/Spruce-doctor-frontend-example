@@ -22,13 +22,14 @@ export default function MapRasterLayers({ layers, opacity, fitProps }) {
         return null;
     }
 
-    console.log("Активный слой:", {
+    console.log("[Raster DEBUG]", {
         activeLayer: layers.activeLayer,
         selectedIndex: layers.selectedIndex,
-        show: layers.show,
-        hasImageBuffer: Boolean(layers.buffers.image),
-        hasIndexBuffer: Boolean(layers.buffers.index),
-        hasTrafficBuffer: Boolean(layers.buffers.traffic)
+        bufferExists: Boolean(activeBuffer),
+        bufferSize: activeBuffer?.byteLength,
+        bufferFirstBytes: activeBuffer
+            ? Array.from(new Uint8Array(activeBuffer.slice(0, 16)))
+            : null
     });
 
     return (
