@@ -56,14 +56,20 @@ export default function RasterLayer({
                 });
 
                 createdLayer.addTo(map);
+                layerRef.current = createdLayer;
+
+                const rasterLayers = [];
+
+                map.eachLayer(layer => {
+                    if (layer instanceof GeoRasterLayer) {
+                        rasterLayers.push(layer);
+                    }
+                });
+
                 console.log("RASTER ADDED", {
-                    zIndex,
-                    bounds: createdLayer.getBounds(),
-                    layersCount: map.eachLayer(layer => {
-                        if (layer instanceof GeoRasterLayer) {
-                            console.log("GeoRasterLayer найден:", layer);
-                        }
-                    })
+                    currentLayer: createdLayer,
+                    totalRasterLayers: rasterLayers.length,
+                    rasterLayers
                 });
                 layerRef.current = createdLayer;
 
@@ -90,7 +96,10 @@ export default function RasterLayer({
             cancelled = true;
 
             if (createdLayer && map.hasLayer(createdLayer)) {
-                console.log("RASTER REMOVED", createdLayer);
+                console.log("RASTER REMOVED", {
+                    layer: createdLayer,
+                    existsOnMap: map.hasLayer(createdLayer)
+                });
                 map.removeLayer(createdLayer);
             }
 
