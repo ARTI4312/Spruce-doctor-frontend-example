@@ -41,9 +41,10 @@ export default function LayerPanel({
                                     type="radio"
                                     name="map-layer"
                                     checked={layers.activeLayer === "index"}
-                                    onChange={() =>
-                                        layers.setActiveLayer("index")
-                                    }
+                                    onChange={() => {
+                                        console.log("[LayerPanel] Выбран слой index");
+                                        layers.setActiveLayer("index");
+                                    }}
                                 />
                                 Индекс
                             </label>
@@ -71,9 +72,10 @@ export default function LayerPanel({
                                     type="radio"
                                     name="map-layer"
                                     checked={layers.activeLayer === "traffic"}
-                                    onChange={() =>
-                                        layers.setActiveLayer("traffic")
-                                    }
+                                    onChange={() => {
+                                        console.log("[LayerPanel] Выбран слой traffic");
+                                        layers.setActiveLayer("traffic");
+                                    }}
                                 />
                                 Светофор
                             </label>

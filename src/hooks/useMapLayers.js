@@ -49,8 +49,12 @@ export default function useMapLayers(
     ];
 
     useEffect(() => {
+        if (availableLayers.length === 0) {
+            return;
+        }
+
         if (!availableLayers.includes(activeLayer)) {
-            setActiveLayer(availableLayers[0] ?? null);
+            setActiveLayer(availableLayers[0]);
         }
     }, [activeLayer, hasImage, indexNames.length, hasTraffic]);
 
