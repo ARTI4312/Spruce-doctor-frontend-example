@@ -1,28 +1,18 @@
 
 import RasterLayer from "../RasterLayer";
 
-export default function MapRasterLayers({ layers, opacity, fitProps }) {
+export default function MapRasterLayers({
+                                            layers,
+                                            opacity,
+                                            fitProps
+                                        }) {
     const { activeLayer, buffers, selectedIndex } = layers;
 
-    const selectedBuffer =
-        activeLayer === "image"
-            ? buffers.image
-            : activeLayer === "index"
-                ? buffers.index
-                : activeLayer === "traffic"
-                    ? buffers.traffic
-                    : null;
-
-    console.log("[MapRasterLayers DEBUG]", {
-        activeLayer,
-        selectedIndex,
-        imageBytes: buffers.image?.byteLength,
-        indexBytes: buffers.index?.byteLength,
-        trafficBytes: buffers.traffic?.byteLength,
-        selectedBytes: selectedBuffer?.byteLength,
-        selectedIsTraffic: selectedBuffer === buffers.traffic,
-        selectedIsIndex: selectedBuffer === buffers.index
-    });
+    const selectedBuffer = {
+        image: buffers.image,
+        index: buffers.index,
+        traffic: buffers.traffic
+    }[activeLayer];
 
     if (!selectedBuffer) {
         return null;
@@ -32,7 +22,7 @@ export default function MapRasterLayers({ layers, opacity, fitProps }) {
         <RasterLayer
             key={
                 activeLayer === "index"
-                    ? `${activeLayer}-${selectedIndex}`
+                    ? `index-${selectedIndex}`
                     : activeLayer
             }
             buffer={selectedBuffer}

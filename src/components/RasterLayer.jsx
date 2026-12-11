@@ -27,30 +27,20 @@ export default function RasterLayer({
         let cancelled = false;
         let createdLayer = null;
 
-        parseGeoraster(buffer.slice(0))
-            .then(georaster => {
-                console.log("[GEORASTER DEBUG]", {
-                    width: georaster.width,
-                    height: georaster.height,
-                    projection: georaster.projection,
-                    xmin: georaster.xmin,
-                    xmax: georaster.xmax,
-                    ymin: georaster.ymin,
-                    ymax: georaster.ymax,
-                    pixelWidth: georaster.pixelWidth,
-                    pixelHeight: georaster.pixelHeight,
-                    noDataValue: georaster.noDataValue,
-                    mins: georaster.mins,
-                    maxs: georaster.maxs,
-                    numberOfRasters: georaster.numberOfRasters
-                });
+        const createLayer = async () => {
+            try {
+                const georaster = await parseGeoraster(
+                    buffer.slice(0)
+                );
 
                 if (cancelled) return;
 
                 const noDataValue = georaster.noDataValue;
 
-                // Делаем NoData прозрачным, сохраняя остальные значения.
-                if (noDataValue !== null && noDataValue !== undefined) {
+                if (
+                    noDataValue !== null &&
+                    noDataValue !== undefined
+                ) {
                     georaster.values = georaster.values.map(band =>
                         band.map(row =>
                             Array.from(row, value =>
@@ -70,55 +60,26 @@ export default function RasterLayer({
                     zIndex,
                     resolution: 512,
                     resampleMethod: "nearest",
-                    updateWhenZooming: true,
+                    updateWhenZooming: false,
                     keepBuffer: 0
                 });
 
-                const beforeAdd = [];
-
-                map.eachLayer(layer => {
-                    if (layer instanceof GeoRasterLayer) {
-                        beforeAdd.push(layer);
-                    }
-                });
-
-                console.log("[BEFORE ADD]", {
-                    count: beforeAdd.length,
-                    layers: beforeAdd
-                });
+                if (cancelled) return;
 
                 createdLayer.addTo(map);
 
-                const afterAdd = [];
-
-                map.eachLayer(layer => {
-                    if (layer instanceof GeoRasterLayer) {
-                        afterAdd.push(layer);
-                    }
-                });
-
-                console.log("[AFTER ADD]", {
-                    count: afterAdd.length,
-                    layers: afterAdd
-                });
-
                 layerRef.current = createdLayer;
 
-                const rasterLayers = [];
-
-                map.eachLayer(layer => {
-                    if (layer instanceof GeoRasterLayer) {
-                        rasterLayers.push(layer);
-                    }
+                console.log("[RASTER ADDED]", {
+                    fitKey,
+                    layer: createdLayer,
+                    bounds: createdLayer.getBounds()
                 });
 
-                console.log("RASTER ADDED", {
-                    currentLayer: createdLayer,
-                    totalRasterLayers: rasterLayers.length,
-                    rasterLayers
-                });
-
-                if (!fittedKeyRef || fittedKeyRef.current !== fitKey) {
+                if (
+                    !fittedKeyRef ||
+                    fittedKeyRef.current !== fitKey
+                ) {
                     map.fitBounds(createdLayer.getBounds(), {
                         padding: [24, 24]
                     });
@@ -127,40 +88,57 @@ export default function RasterLayer({
                         fittedKeyRef.current = fitKey;
                     }
                 }
-            })
-            .catch(error => {
+
+                logRasterLayers(map, "AFTER ADD");
+
+            } catch (error) {
                 if (!cancelled) {
                     console.error(
                         "Не удалось отобразить GeoTIFF:",
                         error
                     );
                 }
-            });
+            }
+        };
+
+        createLayer();
 
         return () => {
             cancelled = true;
 
             if (createdLayer && map.hasLayer(createdLayer)) {
                 map.removeLayer(createdLayer);
-
-                console.log("[LEAFLET DOM AFTER REMOVE]", {
-                    layerContainers: map.getContainer()
-                        .querySelectorAll(".leaflet-layer").length,
-                    canvases: map.getContainer().querySelectorAll(
-                        ".leaflet-layer canvas"
-                    ).length
-                });
             }
 
             if (layerRef.current === createdLayer) {
                 layerRef.current = null;
             }
+
+            logRasterLayers(map, "AFTER REMOVE");
         };
+
     }, [buffer, map]);
 
     useEffect(() => {
-        layerRef.current?.setOpacity(opacity);
+        if (layerRef.current) {
+            layerRef.current.setOpacity(opacity);
+        }
     }, [opacity]);
 
     return null;
+}
+
+function logRasterLayers(map, stage) {
+    const layers = [];
+
+    map.eachLayer(layer => {
+        if (layer instanceof GeoRasterLayer) {
+            layers.push(layer);
+        }
+    });
+
+    console.log(`[${stage}]`, {
+        count: layers.length,
+        layers
+    });
 }
