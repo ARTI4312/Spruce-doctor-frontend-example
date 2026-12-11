@@ -17,7 +17,7 @@ export default function useMapLayers(
     rasterVersion,
     onError
 ) {
-    cconst [activeLayer, setActiveLayerState] = useState("index");
+    const [activeLayer, setActiveLayerState] = useState("index");
 
     const setActiveLayer = (nextLayer) => {
         console.trace("[useMapLayers] Изменение activeLayer", {
