@@ -13,6 +13,17 @@ export default function MapRasterLayers({ layers, opacity, fitProps }) {
                     ? buffers.traffic
                     : null;
 
+    console.log("[MapRasterLayers DEBUG]", {
+        activeLayer,
+        selectedIndex,
+        imageBytes: buffers.image?.byteLength,
+        indexBytes: buffers.index?.byteLength,
+        trafficBytes: buffers.traffic?.byteLength,
+        selectedBytes: selectedBuffer?.byteLength,
+        selectedIsTraffic: selectedBuffer === buffers.traffic,
+        selectedIsIndex: selectedBuffer === buffers.index
+    });
+
     if (!selectedBuffer) {
         return null;
     }
