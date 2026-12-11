@@ -15,6 +15,7 @@ export default function RasterLayer({
                                         fittedKeyRef
                                     }) {
     const map = useMap();
+
     const layerRef = useRef(null);
     const opacityRef = useRef(opacity);
 
@@ -24,6 +25,7 @@ export default function RasterLayer({
         if (!buffer) return;
 
         let cancelled = false;
+        let createdLayer = null;
 
         parseGeoraster(buffer.slice(0))
             .then(georaster => {
@@ -31,17 +33,7 @@ export default function RasterLayer({
 
                 const noDataValue = georaster.noDataValue;
 
-                console.log("GeoTIFF до обработки:", {
-                    width: georaster.width,
-                    height: georaster.height,
-                    numberOfRasters: georaster.numberOfRasters,
-                    mins: georaster.mins,
-                    maxs: georaster.maxs,
-                    noDataValue
-                });
-
-                // Заменяем только NoData на null.
-                // Остальные значения остаются неизменными.
+                // Делаем NoData прозрачным, сохраняя остальные значения.
                 if (noDataValue !== null && noDataValue !== undefined) {
                     georaster.values = georaster.values.map(band =>
                         band.map(row =>
@@ -54,18 +46,21 @@ export default function RasterLayer({
                     georaster.noDataValue = null;
                 }
 
-                const layer = new GeoRasterLayer({
+                if (cancelled) return;
+
+                createdLayer = new GeoRasterLayer({
                     georaster,
                     opacity: opacityRef.current,
                     zIndex,
                     resolution: 256
                 });
 
-                layer.addTo(map);
-                layerRef.current = layer;
+                createdLayer.addTo(map);
+                layerRef.current = createdLayer;
 
+                // Подгоняем карту под растр только при необходимости.
                 if (!fittedKeyRef || fittedKeyRef.current !== fitKey) {
-                    map.fitBounds(layer.getBounds(), {
+                    map.fitBounds(createdLayer.getBounds(), {
                         padding: [24, 24]
                     });
 
@@ -74,15 +69,23 @@ export default function RasterLayer({
                     }
                 }
             })
-            .catch(err => {
-                console.error("Не удалось отобразить GeoTIFF:", err);
+            .catch(error => {
+                if (!cancelled) {
+                    console.error(
+                        "Не удалось отобразить GeoTIFF:",
+                        error
+                    );
+                }
             });
 
         return () => {
             cancelled = true;
 
-            if (layerRef.current) {
-                map.removeLayer(layerRef.current);
+            if (createdLayer && map.hasLayer(createdLayer)) {
+                map.removeLayer(createdLayer);
+            }
+
+            if (layerRef.current === createdLayer) {
                 layerRef.current = null;
             }
         };
