@@ -29,45 +29,36 @@ export default function RasterLayer({
             .then(georaster => {
                 if (cancelled) return;
 
-                console.log("Подробная информация о GeoTIFF:", {
+                const noDataValue = georaster.noDataValue;
+
+                console.log("GeoTIFF до обработки:", {
                     width: georaster.width,
                     height: georaster.height,
                     numberOfRasters: georaster.numberOfRasters,
                     mins: georaster.mins,
                     maxs: georaster.maxs,
-                    noDataValue: georaster.noDataValue,
-                    sampleValues: [
-                        georaster.values[0][0][0],
-                        georaster.values[0][
-                            Math.floor(georaster.height / 2)
-                            ][
-                            Math.floor(georaster.width / 2)
-                            ]
-                    ]
+                    noDataValue
                 });
 
-                const noDataValue = georaster.noDataValue;
+                // Заменяем только NoData на null.
+                // Остальные значения остаются неизменными.
+                if (noDataValue !== null && noDataValue !== undefined) {
+                    georaster.values = georaster.values.map(band =>
+                        band.map(row =>
+                            Array.from(row, value =>
+                                value === noDataValue ? null : value
+                            )
+                        )
+                    );
+
+                    georaster.noDataValue = null;
+                }
 
                 const layer = new GeoRasterLayer({
                     georaster,
                     opacity: opacityRef.current,
                     zIndex,
-                    resolution: 256,
-
-                    pixelValuesToColorFn: values => {
-                        const value = values[0];
-
-                        if (
-                            value === null ||
-                            value === undefined ||
-                            value === noDataValue
-                        ) {
-                            return null;
-                        }
-
-                        // Стандартное отображение остальных значений
-                        return undefined;
-                    }
+                    resolution: 256
                 });
 
                 layer.addTo(map);
