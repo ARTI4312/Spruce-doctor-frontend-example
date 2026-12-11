@@ -68,7 +68,10 @@ export default function RasterLayer({
                     georaster,
                     opacity: opacityRef.current,
                     zIndex,
-                    resolution: 256
+                    resolution: 512,
+                    resampleMethod: "nearest",
+                    updateWhenZooming: true,
+                    keepBuffer: 0
                 });
 
                 const beforeAdd = [];
