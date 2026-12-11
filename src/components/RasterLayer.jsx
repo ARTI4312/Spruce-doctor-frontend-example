@@ -111,11 +111,18 @@ export default function RasterLayer({
             cancelled = true;
 
             if (createdLayer && map.hasLayer(createdLayer)) {
-                console.log("RASTER REMOVED", {
-                    layer: createdLayer,
-                    existsOnMap: map.hasLayer(createdLayer)
-                });
                 map.removeLayer(createdLayer);
+
+                console.log("[AFTER REMOVE]", {
+                    hasOldLayer: map.hasLayer(createdLayer),
+                    rasterLayersCount: (() => {
+                        let count = 0;
+                        map.eachLayer(layer => {
+                            if (layer instanceof GeoRasterLayer) count++;
+                        });
+                        return count;
+                    })()
+                });
             }
 
             if (layerRef.current === createdLayer) {
