@@ -84,6 +84,18 @@ export default function RasterLayer({
                 });
 
                 createdLayer.addTo(map);
+                const containers = map.getContainer().querySelectorAll(".leaflet-layer");
+
+                console.log("[LEAFLET DOM AFTER ADD]", {
+                    layerContainers: containers.length,
+                    containers: Array.from(containers).map((container, index) => ({
+                        index,
+                        className: container.className,
+                        canvases: container.querySelectorAll("canvas").length,
+                        images: container.querySelectorAll("img").length,
+                        children: container.children.length
+                    }))
+                });
 
                 const afterAdd = [];
 
