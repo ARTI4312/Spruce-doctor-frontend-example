@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
@@ -15,6 +16,7 @@ import {
 
 import { TRAFFIC_LIGHT_LAYER } from "../config/layers";
 
+
 function saveBlob(blob, fileName) {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -29,7 +31,9 @@ function saveBlob(blob, fileName) {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms) =>
+    new Promise((resolve) => setTimeout(resolve, ms));
+
 
 function extractForestTasks(response) {
     if (Array.isArray(response)) {
@@ -51,6 +55,17 @@ function extractForestTasks(response) {
     return [];
 }
 
+
+function findLatestForestTask(tasks, sourceAnalysisId) {
+    return tasks
+        .filter(task => task.sourceAnalysisId === sourceAnalysisId)
+        .sort((a, b) => {
+            return new Date(b.updatedAt ?? b.createdAt ?? 0) -
+                new Date(a.updatedAt ?? a.createdAt ?? 0);
+        })[0] ?? null;
+}
+
+
 export default function useAnalysis() {
     const [analysis, setAnalysis] = useState(null);
     const [results, setResults] = useState([]);
@@ -67,11 +82,9 @@ export default function useAnalysis() {
 
     const [error, setError] = useState("");
     const [forestTask, setForestTask] = useState(null);
-
     const analysisIdRef = useRef(null);
     analysisIdRef.current = analysis?.id ?? null;
-
-
+    const autoAnalysisRef = useRef(null);
     const refreshAnalysis = useCallback(async (id) => {
         const task = await getAnalysis(id);
         const resultList = await getAnalysisResults(id);
@@ -91,7 +104,6 @@ export default function useAnalysis() {
 
             setForestTask(matchingForestTask);
         } catch (err) {
-            // Не сбрасываем предыдущую задачу при временной ошибке запроса.
             console.error(
                 "Не удалось обновить состояние классификации:",
                 err
@@ -105,18 +117,27 @@ export default function useAnalysis() {
         return task;
     }, []);
 
-
     const handleCreate = async (parameters) => {
         setLoading(true);
         setError("");
 
         try {
-            const created = await createAnalysisRequest(parameters);
+            const {
+                autoAnalysis,
+                ...analysisParameters
+            } = parameters;
+
+            const created = await createAnalysisRequest(analysisParameters);
+
+            autoAnalysisRef.current = autoAnalysis
+                ? created.id
+                : null;
 
             await refreshAnalysis(created.id);
 
             setHistoryRefreshKey(current => current + 1);
         } catch (err) {
+            autoAnalysisRef.current = null;
             setError(err.message);
             throw err;
         } finally {
@@ -126,6 +147,8 @@ export default function useAnalysis() {
 
     const handleSearch = async (id) => {
         if (!id.trim()) return;
+
+        autoAnalysisRef.current = null;
 
         setRefreshing(true);
         setError("");
@@ -140,6 +163,8 @@ export default function useAnalysis() {
     };
 
     const handleSelectAnalysis = async (id) => {
+        autoAnalysisRef.current = null;
+
         setRefreshing(true);
         setError("");
 
@@ -172,14 +197,74 @@ export default function useAnalysis() {
         }
     };
 
-    function findLatestForestTask(tasks, sourceAnalysisId) {
-        return tasks
-            .filter(task => task.sourceAnalysisId === sourceAnalysisId)
-            .sort((a, b) => {
-                return new Date(b.updatedAt ?? b.createdAt ?? 0) -
-                    new Date(a.updatedAt ?? a.createdAt ?? 0);
-            })[0] ?? null;
-    }
+    const handleCalculateTrafficLight = useCallback(async (sourceAnalysis) => {
+        const sourceAnalysisId =
+            typeof sourceAnalysis === "string"
+                ? sourceAnalysis
+                : sourceAnalysis?.id;
+
+        if (!sourceAnalysisId) {
+            setError("Не удалось определить ID исходного анализа");
+            return;
+        }
+
+        setCalculatingId(sourceAnalysisId);
+        setError("");
+
+        try {
+
+            let task = await calculateTrafficLight(sourceAnalysisId);
+
+            if (sourceAnalysisId === analysisIdRef.current) {
+                setForestTask(task);
+            }
+
+            const forestTaskId = task.id;
+
+            for (let attempt = 0; attempt < 60; attempt++) {
+                if (
+                    task.status === "COMPLETED" ||
+                    task.status === "FAILED"
+                ) {
+                    break;
+                }
+
+                await sleep(3000);
+
+                task = await getForestAnalysis(forestTaskId);
+
+                if (sourceAnalysisId === analysisIdRef.current) {
+                    setForestTask(task);
+                }
+            }
+
+            if (task.status === "FAILED") {
+                throw new Error(
+                    task.errorMessage || "Ошибка классификации леса"
+                );
+            }
+
+            if (task.status !== "COMPLETED") {
+                setError(
+                    "Расчёт светофора ещё выполняется. " +
+                    "Состояние задачи будет обновляться автоматически."
+                );
+                return;
+            }
+
+            if (sourceAnalysisId === analysisIdRef.current) {
+                setRasterVersion(current => current + 1);
+                await refreshAnalysis(sourceAnalysisId);
+            }
+
+            setHistoryRefreshKey(current => current + 1);
+
+        } catch (err) {
+            setError(err.message || "Ошибка расчёта светофора");
+        } finally {
+            setCalculatingId(null);
+        }
+    }, [refreshAnalysis]);
 
     const handleDelete = async () => {
         if (!analysis) return;
@@ -189,6 +274,8 @@ export default function useAnalysis() {
         );
 
         if (!confirmed) return;
+
+        autoAnalysisRef.current = null;
 
         setDeleting(true);
         setError("");
@@ -267,76 +354,30 @@ export default function useAnalysis() {
         }
     };
 
-    async function handleCalculateTrafficLight(sourceAnalysis) {
-        // Поддерживаем передачу UUID или объекта анализа.
-        const sourceAnalysisId =
-            typeof sourceAnalysis === "string"
-                ? sourceAnalysis
-                : sourceAnalysis?.id;
+    useEffect(() => {
+        const pendingAnalysisId = autoAnalysisRef.current;
 
-        if (!sourceAnalysisId) {
-            setError("Не удалось определить ID исходного анализа");
+        if (
+            !pendingAnalysisId ||
+            analysis?.id !== pendingAnalysisId
+        ) {
             return;
         }
 
-        setCalculatingId(sourceAnalysisId);
-        setError("");
-
-        try {
-            // Передаём именно UUID исходного анализа.
-            let task = await calculateTrafficLight(sourceAnalysisId);
-
-            if (sourceAnalysisId === analysisIdRef.current) {
-                setForestTask(task);
-            }
-
-            const forestTaskId = task.id;
-
-            for (let attempt = 0; attempt < 60; attempt++) {
-                if (
-                    task.status === "COMPLETED" ||
-                    task.status === "FAILED"
-                ) {
-                    break;
-                }
-
-                await sleep(3000);
-
-                task = await getForestAnalysis(forestTaskId);
-
-                if (sourceAnalysisId === analysisIdRef.current) {
-                    setForestTask(task);
-                }
-            }
-
-            if (task.status === "FAILED") {
-                throw new Error(
-                    task.errorMessage || "Ошибка классификации леса"
-                );
-            }
-
-            if (task.status !== "COMPLETED") {
-                setError(
-                    "Расчёт светофора ещё выполняется. Состояние задачи будет обновляться автоматически."
-                );
-                return;
-            }
-
-            if (sourceAnalysisId === analysisIdRef.current) {
-                setRasterVersion(current => current + 1);
-                await refreshAnalysis(sourceAnalysisId);
-            }
-
-            setHistoryRefreshKey(current => current + 1);
-
-        } catch (err) {
-            setError(
-                err.message || "Ошибка расчёта светофора"
-            );
-        } finally {
-            setCalculatingId(null);
+        if (analysis.status === "FAILED") {
+            autoAnalysisRef.current = null;
+            return;
         }
-    }
+
+        if (analysis.status !== "COMPLETED") {
+            return;
+        }
+
+        autoAnalysisRef.current = null;
+
+        handleCalculateTrafficLight(pendingAnalysisId);
+
+    }, [analysis, handleCalculateTrafficLight]);
 
     useEffect(() => {
         if (
@@ -405,7 +446,6 @@ export default function useAnalysis() {
 
                 if (updatedTask.status === "COMPLETED") {
                     setRasterVersion(current => current + 1);
-
                     setHistoryRefreshKey(current => current + 1);
                 }
 
@@ -439,9 +479,11 @@ export default function useAnalysis() {
         calculatingId
     ]);
 
+
     const trafficLightReady =
         forestTask?.sourceAnalysisId === analysis?.id &&
         forestTask?.status === "COMPLETED";
+
 
     return {
         analysis,
@@ -469,6 +511,7 @@ export default function useAnalysis() {
         handleDownload,
         handleDownloadArchive,
         handleCalculateTrafficLight,
+
         forestTask
     };
 }

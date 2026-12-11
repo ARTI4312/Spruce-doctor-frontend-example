@@ -128,18 +128,6 @@ export default function ResultsList({
                             <div>
                                 <strong>
                                     {TRAFFIC_LIGHT_LAYER}
-
-                                    <span
-                                        className={`mini-badge ${
-                                            trafficLightReady ? "done" : ""
-                                        }`}
-                                    >
-                                        {calculating
-                                            ? "выполняется"
-                                            : trafficLightReady
-                                                ? "рассчитан"
-                                                : "не рассчитан"}
-                                    </span>
                                 </strong>
 
                                 <p>{INDEX_INFO[TRAFFIC_LIGHT_LAYER]}</p>
