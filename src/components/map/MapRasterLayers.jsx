@@ -2,41 +2,30 @@
 import RasterLayer from "../RasterLayer";
 
 export default function MapRasterLayers({ layers, opacity, fitProps }) {
-    let activeBuffer = null;
-    let activeOpacity = opacity;
-    let activeKey = null;
+    const { activeLayer, buffers, selectedIndex } = layers;
 
-    if (layers.activeLayer === "image") {
-        activeBuffer = layers.buffers.image;
-        activeOpacity = 1;
-        activeKey = "image";
-    } else if (layers.activeLayer === "index") {
-        activeBuffer = layers.buffers.index;
-        activeKey = `index-${layers.selectedIndex}`;
-    } else if (layers.activeLayer === "traffic") {
-        activeBuffer = layers.buffers.traffic;
-        activeKey = "traffic";
-    }
+    const selectedBuffer =
+        activeLayer === "image"
+            ? buffers.image
+            : activeLayer === "index"
+                ? buffers.index
+                : activeLayer === "traffic"
+                    ? buffers.traffic
+                    : null;
 
-    if (!activeBuffer) {
+    if (!selectedBuffer) {
         return null;
     }
 
-    console.log("[Raster DEBUG]", {
-        activeLayer: layers.activeLayer,
-        selectedIndex: layers.selectedIndex,
-        bufferExists: Boolean(activeBuffer),
-        bufferSize: activeBuffer?.byteLength,
-        bufferFirstBytes: activeBuffer
-            ? Array.from(new Uint8Array(activeBuffer.slice(0, 16)))
-            : null
-    });
-
     return (
         <RasterLayer
-            key={activeKey}
-            buffer={activeBuffer}
-            opacity={activeOpacity}
+            key={
+                activeLayer === "index"
+                    ? `${activeLayer}-${selectedIndex}`
+                    : activeLayer
+            }
+            buffer={selectedBuffer}
+            opacity={activeLayer === "image" ? 1 : opacity}
             zIndex={1}
             {...fitProps}
         />
