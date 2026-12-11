@@ -1,3 +1,4 @@
+
 import {
     FINAL_IMAGE_LAYER,
     TRAFFIC_LIGHT_LAYER
@@ -13,23 +14,24 @@ const INDEX_INFO = {
 };
 
 export default function ResultsList({
-    analysisId,
-    analysisStatus,
-    results,
-    onDownload,
-    onDownloadArchive,
-    downloading,
-    trafficLightReady,
-    calculating,
-    onCalculateTrafficLight
-}) {
+                                        analysisId,
+                                        analysisStatus,
+                                        results,
+                                        onDownload,
+                                        onDownloadArchive,
+                                        downloading,
+                                        trafficLightReady,
+                                        calculating,
+                                        onCalculateTrafficLight
+                                    }) {
     if (!analysisId) {
         return null;
     }
 
     const completed = analysisStatus === "COMPLETED";
+
     const hasTrafficFile = results.some(
-        (r) => r.indexName === TRAFFIC_LIGHT_LAYER
+        r => r.indexName === TRAFFIC_LIGHT_LAYER
     );
 
     return (
@@ -58,7 +60,7 @@ export default function ResultsList({
                 </p>
             ) : (
                 <div className="results-list">
-                    {results.map((result) => {
+                    {results.map(result => {
                         const isTraffic =
                             result.indexName === TRAFFIC_LIGHT_LAYER;
 
@@ -76,10 +78,12 @@ export default function ResultsList({
                                             </span>
                                         )}
                                     </strong>
+
                                     <p>
                                         {INDEX_INFO[result.indexName] ??
                                             "Результат анализа"}
                                     </p>
+
                                     <small>{result.fileName}</small>
                                 </div>
 
@@ -116,31 +120,53 @@ export default function ResultsList({
                         );
                     })}
 
-                    {/* светофор ещё не рассчитан */}
                     {completed && !hasTrafficFile && (
                         <div className="result-item">
                             <div>
                                 <strong>
                                     {TRAFFIC_LIGHT_LAYER}
-                                    <span className="mini-badge">
-                                        {trafficLightReady
-                                            ? "загружается"
-                                            : "не рассчитан"}
+
+                                    <span
+                                        className={`mini-badge ${
+                                            trafficLightReady ? "done" : ""
+                                        }`}
+                                    >
+                                        {calculating
+                                            ? "выполняется"
+                                            : trafficLightReady
+                                                ? "рассчитан"
+                                                : "не рассчитан"}
                                     </span>
                                 </strong>
+
                                 <p>{INDEX_INFO[TRAFFIC_LIGHT_LAYER]}</p>
                             </div>
 
                             <div className="result-actions">
-                                <button
-                                    type="button"
-                                    onClick={() => onCalculateTrafficLight()}
-                                    disabled={calculating}
-                                >
-                                    {calculating
-                                        ? "Расчёт..."
-                                        : "Рассчитать"}
-                                </button>
+                                {trafficLightReady ? (
+                                    <button
+                                        type="button"
+                                        className="secondary-button"
+                                        onClick={() =>
+                                            onDownload(TRAFFIC_LIGHT_LAYER)
+                                        }
+                                        disabled={downloading !== null}
+                                    >
+                                        {downloading === TRAFFIC_LIGHT_LAYER
+                                            ? "Скачивание..."
+                                            : "Скачать GEOTIFF"}
+                                    </button>
+                                ) : (
+                                    <button
+                                        type="button"
+                                        onClick={onCalculateTrafficLight}
+                                        disabled={calculating}
+                                    >
+                                        {calculating
+                                            ? "Расчёт..."
+                                            : "Рассчитать"}
+                                    </button>
+                                )}
                             </div>
                         </div>
                     )}

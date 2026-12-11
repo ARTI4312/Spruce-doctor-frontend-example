@@ -22,6 +22,7 @@ export default function App() {
     const {
         analysis,
         results,
+        forestTask,
         searchId,
         setSearchId,
 
@@ -47,7 +48,13 @@ export default function App() {
         handleCalculateTrafficLight
     } = useAnalysis();
 
-    const layers = useMapLayers(analysis, results, rasterVersion, setError);
+    const layers = useMapLayers(
+        analysis,
+        results,
+        forestTask,
+        rasterVersion,
+        setError
+    );
 
     return (
         <main className="app-container">

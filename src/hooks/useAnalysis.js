@@ -4,6 +4,7 @@ import {
     calculateTrafficLight,
     getForestAnalysis,
     getAllForestAnalyses,
+    getForestAnalysisRaster,
     createAnalysis as createAnalysisRequest,
     getAnalysis,
     getAnalysisResults,
@@ -11,6 +12,8 @@ import {
     downloadResultsArchive,
     deleteAnalysis
 } from "../api/analysisApi";
+
+import { TRAFFIC_LIGHT_LAYER } from "../config/layers";
 
 function saveBlob(blob, fileName) {
     const url = URL.createObjectURL(blob);
@@ -212,14 +215,34 @@ export default function useAnalysis() {
         setError("");
 
         try {
-            const blob = await downloadAnalysisResult(
-                analysis.id,
-                indexName
-            );
+            let blob;
+
+            if (indexName === TRAFFIC_LIGHT_LAYER) {
+                if (
+                    !forestTask?.id ||
+                    forestTask.sourceAnalysisId !== analysis.id ||
+                    forestTask.status !== "COMPLETED"
+                ) {
+                    throw new Error(
+                        "Готовый результат светофора для этого анализа не найден"
+                    );
+                }
+
+                const buffer = await getForestAnalysisRaster(forestTask.id);
+
+                blob = new Blob([buffer], {
+                    type: "image/tiff"
+                });
+            } else {
+                blob = await downloadAnalysisResult(
+                    analysis.id,
+                    indexName
+                );
+            }
 
             saveBlob(blob, `${analysis.id}_${indexName}.geotiff`);
         } catch (err) {
-            setError(err.message);
+            setError(err.message || "Не удалось скачать результат");
         } finally {
             setDownloading(null);
         }
@@ -251,7 +274,6 @@ export default function useAnalysis() {
         setError("");
 
         try {
-
             let task = await calculateTrafficLight(sourceAnalysisId);
 
             if (sourceAnalysisId === analysisIdRef.current) {
