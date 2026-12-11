@@ -1,6 +1,7 @@
 :root {
     color-scheme: light;
 
+    --overlay-bg: rgba(255, 255, 255, 0.92);
     --header-bg: linear-gradient(135deg, #2f7d52 0%, #1d5235 100%);
     --header-text: #ffffff;
     --header-subtle: #bfe3cb;
@@ -58,6 +59,7 @@
 :root[data-theme="dark"] {
     color-scheme: dark;
 
+    --overlay-bg: rgba(27, 35, 30, 0.92);
     --header-bg: linear-gradient(135deg, #1f3a2b 0%, #14241b 100%);
     --header-text: #e3ece6;
     --header-subtle: #8fd0a8;

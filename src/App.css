@@ -1,15 +1,17 @@
 .app-container {
-    max-width: 1250px;
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+    max-width: 1480px;
     margin: 0 auto;
-    padding: 35px 24px;
+    padding: 28px 24px 56px;
 }
 
 .app-header {
     position: relative;
-    margin-bottom: 30px;
     padding: 32px 90px;
     background: var(--header-bg);
-    border-radius: 14px;
+    border-radius: 16px;
     box-shadow: var(--shadow);
     text-align: center;
 }
@@ -20,17 +22,17 @@
     color: var(--header-text);
 }
 
-.app-header p,
-.section-description {
-    color: var(--muted);
-    font-size: 14px;
-}
-
 .app-subtitle {
     color: var(--header-subtle);
     font-size: 11px;
     font-weight: bold;
     letter-spacing: 2px;
+}
+
+.app-header p,
+.section-description {
+    color: var(--muted);
+    font-size: 14px;
 }
 
 .theme-toggle {
@@ -51,46 +53,290 @@
     background: rgba(255, 255, 255, 0.28);
 }
 
-.dashboard-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 20px;
-    align-items: start;
-}
-
-.right-column {
-    display: flex;
-    flex-direction: column;
-    gap: 20px;
-}
-
 .panel {
     padding: 22px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 16px;
     box-shadow: var(--shadow);
 }
 
-.geojson-input {
-    min-height: 220px;
-    resize: vertical;
-    font-family: monospace;
+.stack {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 340px;
+    gap: 22px;
+    align-items: start;
+}
+
+.workspace-main {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+}
+
+.workspace-side {
+    display: flex;
+    flex-direction: column;
+    gap: 22px;
+}
+
+.map-card {
+    position: relative;
+    height: clamp(520px, 72vh, 820px);
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+.map-card.drawing .analysis-map {
+    cursor: crosshair;
+}
+
+.analysis-map {
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+}
+
+.leaflet-container {
+    background: var(--map-bg);
+}
+
+.leaflet-control-attribution .leaflet-attribution-flag {
+    display: none !important;
+}
+
+.map-overlay {
+    position: absolute;
+    z-index: 5;
+    background: var(--overlay-bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.18);
+    backdrop-filter: blur(6px);
     font-size: 13px;
 }
 
-.form-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
+.map-hint {
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 8px 16px;
+    border-radius: 20px;
+    font-weight: 600;
+    color: var(--accent-strong);
+    pointer-events: none;
+}
+
+.map-badge {
+    top: 14px;
+    right: 14px;
+    padding: 8px 14px;
+    color: var(--muted);
+    pointer-events: none;
+}
+
+.map-legend {
+    left: 14px;
+    bottom: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 14px;
+}
+
+.legend-block {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.legend-block strong {
+    font-size: 12px;
+}
+
+.legend {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+}
+
+.legend-bar {
+    width: 130px;
+    height: 10px;
+    border: 1px solid var(--border-strong);
+    border-radius: 5px;
+}
+
+.traffic-legend {
+    display: flex;
     gap: 12px;
+    font-size: 12px;
 }
 
-input[type="range"] {
-    padding: 0;
-    accent-color: var(--primary);
+.traffic-legend span {
+    display: flex;
+    align-items: center;
+    gap: 5px;
 }
 
-/* чекбоксы */
+.traffic-legend i {
+    width: 12px;
+    height: 12px;
+    border-radius: 3px;
+}
+
+.vertex-icon {
+    width: 14px;
+    height: 14px;
+    background: #fff;
+    border: 3px solid #286b45;
+    border-radius: 50%;
+    box-shadow: 0 0 0 2px #fff8;
+}
+
+.vertex-first {
+    width: 20px;
+    height: 20px;
+    border-color: #d97706;
+    cursor: pointer;
+}
+
+.tool-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0 0 16px;
+    font-size: 16px;
+}
+
+.step {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.tool-buttons {
+    display: grid;
+    gap: 8px;
+}
+
+.tool-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 11px 14px;
+    background: var(--soft);
+    color: var(--soft-text);
+    font-weight: 600;
+    text-align: left;
+}
+
+.tool-btn:hover:not(:disabled) {
+    background: var(--soft-hover);
+}
+
+.tool-icon {
+    width: 20px;
+    font-size: 16px;
+    text-align: center;
+}
+
+.tool-btn.primary {
+    background: var(--primary);
+    color: var(--on-primary);
+}
+
+.tool-btn.primary:hover:not(:disabled) {
+    background: var(--primary-hover);
+}
+
+.tool-btn.active {
+    background: #d97706;
+    color: #fff;
+}
+
+.tool-btn.active:hover:not(:disabled) {
+    background: #b45309;
+}
+
+.tool-btn.danger {
+    background: var(--error-bg);
+    color: var(--error-text);
+}
+
+.tool-btn.danger:hover:not(:disabled) {
+    filter: brightness(0.96);
+    background: var(--error-bg);
+}
+
+.area-summary {
+    margin-top: 14px;
+    padding: 11px 13px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    background: var(--surface-2);
+    color: var(--muted);
+}
+
+.area-summary.ok {
+    background: var(--accent-bg);
+    color: var(--accent-strong);
+}
+
+.area-summary.error {
+    background: var(--error-bg);
+    color: var(--error-text);
+}
+
+/* слои */
+.layer-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.layer-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 11px 13px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    font-size: 14px;
+}
+
+.layer-item select {
+    width: 100%;
+}
+
+.layer-slider {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
 .check {
     display: flex;
     align-items: center;
@@ -108,6 +354,84 @@ input[type="range"] {
 
 .form-check {
     margin: 16px 0 4px;
+}
+
+.geojson-panel {
+    padding: 0;
+}
+
+.geojson-panel summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 16px 22px;
+    font-weight: 600;
+    list-style: none;
+    cursor: pointer;
+    user-select: none;
+}
+
+.geojson-panel summary::-webkit-details-marker {
+    display: none;
+}
+
+.geojson-panel summary::before {
+    content: "▸";
+    color: var(--accent-text);
+    transition: transform 0.2s;
+}
+
+.geojson-panel[open] summary::before {
+    transform: rotate(90deg);
+}
+
+.geojson-panel summary small {
+    margin-left: auto;
+    color: var(--muted-2);
+    font-weight: 400;
+}
+
+.geojson-body {
+    padding: 0 22px 20px;
+}
+
+.geojson-input {
+    min-height: 200px;
+    resize: vertical;
+    font-family: monospace;
+    font-size: 13px;
+}
+
+.geojson-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 10px;
+}
+
+.analysis-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 22px;
+    align-items: start;
+}
+
+.form-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+input[type="range"] {
+    padding: 0;
+    accent-color: var(--primary);
+}
+
+.submit-button {
+    width: 100%;
+    margin-top: 12px;
+    padding: 13px 16px;
+    font-size: 15px;
+    font-weight: 600;
 }
 
 .search-form {
@@ -131,7 +455,6 @@ input[type="range"] {
     margin-bottom: 0;
 }
 
-/* статусы (бейдж и история) */
 .status-badge {
     display: inline-block;
     padding: 6px 10px;
@@ -218,7 +541,7 @@ input[type="range"] {
     gap: 15px;
     padding: 15px;
     border: 1px solid var(--border);
-    border-radius: 9px;
+    border-radius: 12px;
 }
 
 .result-item p {
@@ -267,10 +590,9 @@ input[type="range"] {
     align-items: center;
     gap: 12px;
     padding: 12px 16px;
-    margin-bottom: 20px;
     background: var(--error-bg);
     color: var(--error-text);
-    border-radius: 8px;
+    border-radius: 10px;
 }
 
 .global-error button,
@@ -281,43 +603,11 @@ input[type="range"] {
     font-size: 22px;
 }
 
-/* форма */
-.area-summary {
-    margin: 14px 0 6px;
-    padding: 10px 12px;
-    background: var(--accent-bg);
-    border-radius: 8px;
-    color: var(--accent-strong);
-    font-size: 14px;
-}
-
-.area-summary.invalid {
-    background: var(--error-bg);
-    color: var(--error-text);
-}
-
-.geojson-details {
-    margin: 8px 0 4px;
-}
-
-.geojson-details summary {
-    cursor: pointer;
-    color: var(--accent-text);
-    font-size: 13px;
-    user-select: none;
-}
-
-.geojson-details .geojson-input {
-    margin-top: 8px;
-}
-
-/* история */
 .analysis-history {
-    margin-top: 32px;
     padding: 24px;
     background: var(--surface);
     border: 1px solid var(--border);
-    border-radius: 12px;
+    border-radius: 16px;
     box-shadow: var(--shadow);
 }
 
@@ -432,118 +722,6 @@ input[type="range"] {
     color: var(--error-text);
 }
 
-/* карта */
-.map-toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.map-toolbar button {
-    padding: 8px 12px;
-    font-size: 13px;
-}
-
-.map-container {
-    width: 100%;
-    height: 600px;
-    overflow: hidden;
-    border-radius: 10px;
-}
-
-.map-container.drawing .analysis-map {
-    cursor: crosshair;
-}
-
-.analysis-map {
-    width: 100%;
-    height: 100%;
-    z-index: 1;
-}
-
-.leaflet-container {
-    background: var(--map-bg);
-}
-
-.leaflet-control-attribution .leaflet-attribution-flag {
-    display: none !important;
-}
-
-.vertex-icon {
-    width: 14px;
-    height: 14px;
-    background: #fff;
-    border: 3px solid #286b45;
-    border-radius: 50%;
-    box-shadow: 0 0 0 2px #fff8;
-}
-
-.vertex-first {
-    width: 20px;
-    height: 20px;
-    border-color: #d97706;
-    cursor: pointer;
-}
-
-/* слои на карте */
-.layer-controls {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    margin-bottom: 12px;
-    padding: 12px 14px;
-    background: var(--surface-2);
-    border: 1px solid var(--border);
-    border-radius: 9px;
-    font-size: 14px;
-}
-
-.layer-row {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 12px;
-}
-
-.opacity-slider {
-    width: 110px;
-}
-
-.legend {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-left: auto;
-    font-size: 12px;
-}
-
-.legend-bar {
-    width: 120px;
-    height: 10px;
-    border: 1px solid var(--border-strong);
-    border-radius: 5px;
-}
-
-.traffic-legend {
-    display: flex;
-    gap: 14px;
-    font-size: 12px;
-}
-
-.traffic-legend span {
-    display: flex;
-    align-items: center;
-    gap: 5px;
-}
-
-.traffic-legend i {
-    width: 12px;
-    height: 12px;
-    border-radius: 3px;
-}
-
-
-/* подложка OSM инвертируется, слои с результатами остаются как есть */
 :root[data-theme="dark"] .osm-tiles {
     filter: invert(1) hue-rotate(180deg) brightness(0.95) contrast(0.9);
 }
@@ -568,28 +746,55 @@ input[type="range"] {
     background: #2f4036;
 }
 
-@media (max-width: 800px) {
-    .dashboard-grid {
+@media (max-width: 1100px) {
+    .workspace {
         grid-template-columns: 1fr;
+    }
+
+    .workspace-side {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        align-items: start;
+    }
+}
+
+@media (max-width: 900px) {
+    .analysis-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .app-header {
+        padding: 24px 20px;
+    }
+
+    .theme-toggle {
+        position: static;
+        margin: 16px auto 0;
+    }
+}
+
+@media (max-width: 700px) {
+    .workspace-side {
+        grid-template-columns: 1fr;
+    }
+
+    .map-card {
+        height: 60vh;
+        min-height: 420px;
     }
 }
 
 @media (max-width: 500px) {
     .app-container {
-        padding: 20px 12px;
+        padding: 16px 12px 40px;
     }
 
     .app-header {
-       padding: 22px 16px;
+        padding: 22px 16px;
     }
 
     .app-header h1 {
-       font-size: 24px;
-    }
-
-    .theme-toggle {
-       position: static;
-       margin: 16px auto 0;
+        font-size: 24px;
     }
 
     .form-row {
