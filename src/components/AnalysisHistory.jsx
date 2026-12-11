@@ -1,5 +1,7 @@
 
 import { useCallback, useEffect, useState } from "react";
+import { getAllForestAnalyses } from "../api/analysisApi";
+import { getTrafficStatus } from "../utils/trafficStatus";
 
 import {
     getAllAnalyses,
@@ -17,6 +19,35 @@ function formatPeriodDate(value) {
 
     return new Date(value).toLocaleDateString("ru-RU");
 }
+
+const loadTrafficTasks = useCallback(async () => {
+    try {
+        const tasks = await getAllForestAnalyses();
+
+        const tasksByAnalysisId = {};
+
+        if (Array.isArray(tasks)) {
+            tasks.forEach(task => {
+                const sourceId = task.sourceAnalysisId;
+
+                if (!sourceId) return;
+
+                const existing = tasksByAnalysisId[sourceId];
+
+                if (
+                    !existing ||
+                    new Date(task.createdAt) > new Date(existing.createdAt)
+                ) {
+                    tasksByAnalysisId[sourceId] = task;
+                }
+            });
+        }
+
+        setTrafficTasksByAnalysisId(tasksByAnalysisId);
+    } catch (error) {
+        console.error("Не удалось загрузить задачи Forest Analysis:", error);
+    }
+}, [loadTrafficTasks]);
 
 function formatDate(value) {
     if (value === null || value === undefined) return "—";
@@ -60,11 +91,14 @@ export default function AnalysisHistory({
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+    const [trafficTasksByAnalysisId, setTrafficTasksByAnalysisId] = useState({});
 
     const loadHistory = useCallback(async () => {
         try {
             setLoading(true);
             setError("");
+
+            await loadTrafficTasks();
 
             const response = await getAllAnalyses(page, pageSize);
 
@@ -180,7 +214,17 @@ export default function AnalysisHistory({
                                         </td>
 
                                         <td>
-                                            
+                                            {(() => {
+                                                const trafficStatus = getTrafficStatus(
+                                                    trafficTasksByAnalysisId[item.id]
+                                                );
+
+                                                return (
+                                                    <span className={`history-status traffic-${trafficStatus.className}`}>
+                                                        {trafficStatus.label}
+                                                      </span>
+                                                );
+                                            })()}
                                         </td>
                                         <td>
                                             <button
