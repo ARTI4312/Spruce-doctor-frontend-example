@@ -56,9 +56,17 @@ export default function RasterLayer({
                 });
 
                 createdLayer.addTo(map);
+                console.log("RASTER ADDED", {
+                    zIndex,
+                    bounds: createdLayer.getBounds(),
+                    layersCount: map.eachLayer(layer => {
+                        if (layer instanceof GeoRasterLayer) {
+                            console.log("GeoRasterLayer найден:", layer);
+                        }
+                    })
+                });
                 layerRef.current = createdLayer;
 
-                // Подгоняем карту под растр только при необходимости.
                 if (!fittedKeyRef || fittedKeyRef.current !== fitKey) {
                     map.fitBounds(createdLayer.getBounds(), {
                         padding: [24, 24]
@@ -82,6 +90,7 @@ export default function RasterLayer({
             cancelled = true;
 
             if (createdLayer && map.hasLayer(createdLayer)) {
+                console.log("RASTER REMOVED", createdLayer);
                 map.removeLayer(createdLayer);
             }
 
