@@ -17,7 +17,16 @@ export default function useMapLayers(
     rasterVersion,
     onError
 ) {
-    const [activeLayer, setActiveLayer] = useState("index");
+    cconst [activeLayer, setActiveLayerState] = useState("index");
+
+    const setActiveLayer = (nextLayer) => {
+        console.trace("[useMapLayers] Изменение activeLayer", {
+            current: activeLayer,
+            next: nextLayer
+        });
+
+        setActiveLayerState(nextLayer);
+    };
     const [selectedIndex, setSelectedIndex] = useState(null);
 
     const completed = analysis?.status === "COMPLETED";
