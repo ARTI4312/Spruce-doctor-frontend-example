@@ -1,6 +1,5 @@
-export const API_BASE_URL = "/api/forest-analysis";
-
-export const FOREST_ANALYSIS_BASE_URL  = "/spruce-api/api/analysis";
+export const ANALYSIS_API_BASE_URL = "/spruce-api/api/analysis";
+export const FOREST_ANALYSIS_BASE_URL = "/api/forest-analysis";
 
 export const MAX_PAGE_SIZE = Math.max(
     1,
@@ -23,7 +22,7 @@ async function request(url, options = {}) {
 
 // POST /api/analysis
 export async function createAnalysis(parameters) {
-    const response = await request(API_BASE_URL, {
+    const response = await request(ANALYSIS_API_BASE_URL, {
         method: "POST",
         headers: {
             "Content-Type": "application/json"
@@ -42,7 +41,7 @@ export async function getAllAnalyses(page = 1, pageSize = MAX_PAGE_SIZE) {
     });
 
     const response = await request(
-        `${API_BASE_URL}?${params.toString()}`
+        `${ANALYSIS_API_BASE_URL}?${params.toString()}`
     );
 
     return response.json();
@@ -50,20 +49,20 @@ export async function getAllAnalyses(page = 1, pageSize = MAX_PAGE_SIZE) {
 
 // GET /api/analysis/{id}
 export async function getAnalysis(id) {
-    const response = await request(`${API_BASE_URL}/${id}`);
+    const response = await request(`${ANALYSIS_API_BASE_URL}/${id}`);
     return response.json();
 }
 
 // GET /api/analysis/{id}/results
 export async function getAnalysisResults(id) {
-    const response = await request(`${API_BASE_URL}/${id}/results`);
+    const response = await request(`${ANALYSIS_API_BASE_URL}/${id}/results`);
     return response.json();
 }
 
 // GET /api/analysis/{id}/results/{index}
 export async function downloadAnalysisResult(id, index) {
     const response = await request(
-        `${API_BASE_URL}/${id}/results/${index}`
+        `${ANALYSIS_API_BASE_URL}/${id}/results/${index}`
     );
 
     return response.blob();
@@ -72,7 +71,7 @@ export async function downloadAnalysisResult(id, index) {
 // GET /api/analysis/{id}/results/archive
 export async function downloadResultsArchive(id) {
     const response = await request(
-        `${API_BASE_URL}/${id}/results/archive`
+        `${ANALYSIS_API_BASE_URL}/${id}/results/archive`
     );
 
     return response.blob();
@@ -80,7 +79,7 @@ export async function downloadResultsArchive(id) {
 
 // DELETE /api/analysis/{id}
 export async function deleteAnalysis(id) {
-    await request(`${API_BASE_URL}/${id}`, {
+    await request(`${ANALYSIS_API_BASE_URL}/${id}`, {
         method: "DELETE"
     });
 }
@@ -108,7 +107,7 @@ export async function getForestAnalysis(id) {
 // GET /api/analysis/{id}/results/{index}
 export async function getResultRaster(id, index) {
     const response = await request(
-        `${API_BASE_URL}/${id}/results/${index}`
+        `${ANALYSIS_API_BASE_URL}/${id}/results/${index}`
     );
 
     return response.arrayBuffer();
