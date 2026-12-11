@@ -2,5 +2,3 @@ export const FINAL_IMAGE_LAYER = "FINAL_IMAGE";
 export const TRAFFIC_LIGHT_LAYER = "TRAFFIC_LIGHT";
 
 export const SPECIAL_LAYERS = [FINAL_IMAGE_LAYER, TRAFFIC_LIGHT_LAYER];
-
-export const TRAFFIC_COLORS = ["#2e9e4f", "#f2c200", "#d33b3b"];

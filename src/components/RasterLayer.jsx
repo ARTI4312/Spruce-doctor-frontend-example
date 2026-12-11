@@ -70,18 +70,32 @@ export default function RasterLayer({
                     resolution: 256
                 });
 
-                createdLayer.addTo(map);
-                const containers = map.getContainer().querySelectorAll(
-                    ".leaflet-layer"
-                );
+                const beforeAdd = [];
 
-                console.log("[LEAFLET DOM]", {
-                    layerContainers: containers.length,
-                    containers: Array.from(containers).map(container => ({
-                        className: container.className,
-                        canvases: container.querySelectorAll("canvas").length,
-                        images: container.querySelectorAll("img").length
-                    }))
+                map.eachLayer(layer => {
+                    if (layer instanceof GeoRasterLayer) {
+                        beforeAdd.push(layer);
+                    }
+                });
+
+                console.log("[BEFORE ADD]", {
+                    count: beforeAdd.length,
+                    layers: beforeAdd
+                });
+
+                createdLayer.addTo(map);
+
+                const afterAdd = [];
+
+                map.eachLayer(layer => {
+                    if (layer instanceof GeoRasterLayer) {
+                        afterAdd.push(layer);
+                    }
+                });
+
+                console.log("[AFTER ADD]", {
+                    count: afterAdd.length,
+                    layers: afterAdd
                 });
                 layerRef.current = createdLayer;
 
@@ -98,7 +112,6 @@ export default function RasterLayer({
                     totalRasterLayers: rasterLayers.length,
                     rasterLayers
                 });
-                layerRef.current = createdLayer;
 
                 if (!fittedKeyRef || fittedKeyRef.current !== fitKey) {
                     map.fitBounds(createdLayer.getBounds(), {
