@@ -1,12 +1,13 @@
 
 import { useCallback, useEffect, useState } from "react";
-import { getAllForestAnalyses } from "../api/analysisApi";
-import { getTrafficStatus } from "../utils/trafficStatus";
 
 import {
     getAllAnalyses,
+    getAllForestAnalyses,
     MAX_PAGE_SIZE
 } from "../api/analysisApi";
+
+import { getTrafficStatus } from "../utils/trafficStatus";
 
 function formatPeriodDate(value) {
     if (!value) return "—";
@@ -19,35 +20,6 @@ function formatPeriodDate(value) {
 
     return new Date(value).toLocaleDateString("ru-RU");
 }
-
-const loadTrafficTasks = useCallback(async () => {
-    try {
-        const tasks = await getAllForestAnalyses();
-
-        const tasksByAnalysisId = {};
-
-        if (Array.isArray(tasks)) {
-            tasks.forEach(task => {
-                const sourceId = task.sourceAnalysisId;
-
-                if (!sourceId) return;
-
-                const existing = tasksByAnalysisId[sourceId];
-
-                if (
-                    !existing ||
-                    new Date(task.createdAt) > new Date(existing.createdAt)
-                ) {
-                    tasksByAnalysisId[sourceId] = task;
-                }
-            });
-        }
-
-        setTrafficTasksByAnalysisId(tasksByAnalysisId);
-    } catch (error) {
-        console.error("Не удалось загрузить задачи Forest Analysis:", error);
-    }
-}, [loadTrafficTasks]);
 
 function formatDate(value) {
     if (value === null || value === undefined) return "—";
@@ -77,10 +49,10 @@ function getStatusLabel(status) {
 }
 
 export default function AnalysisHistory({
-    onSelect,
-    selectedAnalysisId,
-    refreshKey
-}) {
+                                            onSelect,
+                                            selectedAnalysisId,
+                                            refreshKey
+                                        }) {
     const [items, setItems] = useState([]);
     const [page, setPage] = useState(1);
 
@@ -91,16 +63,52 @@ export default function AnalysisHistory({
 
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
+
     const [trafficTasksByAnalysisId, setTrafficTasksByAnalysisId] = useState({});
+
+    const loadTrafficTasks = useCallback(async () => {
+        try {
+            const tasks = await getAllForestAnalyses();
+
+            const tasksByAnalysisId = {};
+
+            if (Array.isArray(tasks)) {
+                tasks.forEach(task => {
+                    const sourceId = task.sourceAnalysisId;
+
+                    if (!sourceId) return;
+
+                    const existing = tasksByAnalysisId[sourceId];
+
+                    if (
+                        !existing ||
+                        new Date(task.createdAt) > new Date(existing.createdAt)
+                    ) {
+                        tasksByAnalysisId[sourceId] = task;
+                    }
+                });
+            }
+
+            setTrafficTasksByAnalysisId(tasksByAnalysisId);
+        } catch (error) {
+            console.error(
+                "Не удалось загрузить задачи Forest Analysis:",
+                error
+            );
+
+            setTrafficTasksByAnalysisId({});
+        }
+    }, []);
 
     const loadHistory = useCallback(async () => {
         try {
             setLoading(true);
             setError("");
 
-            await loadTrafficTasks();
-
-            const response = await getAllAnalyses(page, pageSize);
+            const [response] = await Promise.all([
+                getAllAnalyses(page, pageSize),
+                loadTrafficTasks()
+            ]);
 
             setItems(
                 Array.isArray(response.items) ? response.items : []
@@ -115,7 +123,7 @@ export default function AnalysisHistory({
         } finally {
             setLoading(false);
         }
-    }, [page, pageSize]);
+    }, [page, pageSize, loadTrafficTasks]);
 
     useEffect(() => {
         loadHistory();
@@ -165,20 +173,25 @@ export default function AnalysisHistory({
                     <div className="history-table-wrapper">
                         <table className="history-table">
                             <thead>
-                                <tr>
-                                    <th>ID анализа</th>
-                                    <th>Начало периода</th>
-                                    <th>Конец периода</th>
-                                    <th>Облачность</th>
-                                    <th>Создан</th>
-                                    <th>Статус</th>
-                                    <th>Светофор</th>
-                                    <th></th>
-                                </tr>
+                            <tr>
+                                <th>ID анализа</th>
+                                <th>Начало периода</th>
+                                <th>Конец периода</th>
+                                <th>Облачность</th>
+                                <th>Создан</th>
+                                <th>Статус</th>
+                                <th>Светофор</th>
+                                <th></th>
+                            </tr>
                             </thead>
 
                             <tbody>
-                                {items.map(item => (
+                            {items.map(item => {
+                                const trafficStatus = getTrafficStatus(
+                                    trafficTasksByAnalysisId[item.id]
+                                );
+
+                                return (
                                     <tr
                                         key={item.id}
                                         className={
@@ -206,26 +219,21 @@ export default function AnalysisHistory({
                                         </td>
 
                                         <td>
-                                            <span
-                                                className={`history-status status-${item.status?.toLowerCase()}`}
-                                            >
-                                                {getStatusLabel(item.status)}
-                                            </span>
+                                                <span
+                                                    className={`history-status status-${item.status?.toLowerCase()}`}
+                                                >
+                                                    {getStatusLabel(item.status)}
+                                                </span>
                                         </td>
 
                                         <td>
-                                            {(() => {
-                                                const trafficStatus = getTrafficStatus(
-                                                    trafficTasksByAnalysisId[item.id]
-                                                );
-
-                                                return (
-                                                    <span className={`history-status traffic-${trafficStatus.className}`}>
-                                                        {trafficStatus.label}
-                                                      </span>
-                                                );
-                                            })()}
+                                                <span
+                                                    className={`history-status traffic-${trafficStatus.className}`}
+                                                >
+                                                    {trafficStatus.label}
+                                                </span>
                                         </td>
+
                                         <td>
                                             <button
                                                 className="history-open-button"
@@ -240,7 +248,8 @@ export default function AnalysisHistory({
                                             </button>
                                         </td>
                                     </tr>
-                                ))}
+                                );
+                            })}
                             </tbody>
                         </table>
                     </div>
