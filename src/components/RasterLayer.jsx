@@ -86,32 +86,27 @@ export default function RasterLayer({
 
                 createdLayer.addTo(map);
 
-                // Подробная диагностика DOM-контейнеров Leaflet.
-                const containers = map
-                    .getContainer()
-                    .querySelectorAll(".leaflet-layer");
+                setTimeout(() => {
+                    const rasterContainer = map.getContainer()
+                        .querySelectorAll(".leaflet-layer");
 
-                console.log(
-                    "[LEAFLET DOM DETAILS]",
-                    Array.from(containers).map((container, index) => {
-                        const style = window.getComputedStyle(container);
-
-                        return {
+                    console.log("[RASTER CANVAS STATE]", {
+                        containers: Array.from(rasterContainer).map((container, index) => ({
                             index,
-                            className: container.className,
-                            parentPane: container.parentElement?.className,
-                            canvases: container.querySelectorAll("canvas").length,
-                            images: container.querySelectorAll("img").length,
-                            children: container.children.length,
-                            zIndex: style.zIndex,
-                            opacity: style.opacity,
-                            display: style.display,
-                            visibility: style.visibility,
-                            html: container.innerHTML.slice(0, 500)
-                        };
-                    })
-                );
-
+                            canvases: Array.from(
+                                container.querySelectorAll("canvas")
+                            ).map(canvas => ({
+                                width: canvas.width,
+                                height: canvas.height,
+                                cssWidth: canvas.style.width,
+                                cssHeight: canvas.style.height,
+                                opacity: window.getComputedStyle(canvas).opacity,
+                                display: window.getComputedStyle(canvas).display,
+                                visibility: window.getComputedStyle(canvas).visibility
+                            }))
+                        }))
+                    });
+                }, 1000);
                 const afterAdd = [];
 
                 map.eachLayer(layer => {
