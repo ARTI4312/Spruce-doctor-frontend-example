@@ -12,8 +12,6 @@ import L from "leaflet";
 import RasterLayer from "./RasterLayer";
 import GeoJsonPanel from "./GeoJsonPanel";
 import { validatePolygon } from "../utils/geo";
-import { LEGEND_GRADIENT } from "../utils/colorScale";
-import { TRAFFIC_COLORS, TRAFFIC_LABELS } from "../config/layers";
 
 const vertexIcon = L.divIcon({
     className: "vertex-icon",
@@ -39,10 +37,6 @@ function ClickHandler({ enabled, onAdd }) {
     return null;
 }
 
-function formatValue(value) {
-    return Math.abs(value) >= 100 ? value.toFixed(0) : value.toFixed(2);
-}
-
 export default function AnalysisMap({
     analysisId,
     points,
@@ -53,7 +47,6 @@ export default function AnalysisMap({
 }) {
     const [drawing, setDrawing] = useState(false);
     const [notice, setNotice] = useState("");
-    const [stats, setStats] = useState(null);
     const [opacity, setOpacity] = useState(0.75);
 
     const fittedKeyRef = useRef(null);
@@ -69,9 +62,6 @@ export default function AnalysisMap({
 
     const hasAnyLayer =
         layers.hasImage || layers.indexNames.length > 0 || layers.hasTraffic;
-
-    const showIndexLegend = layers.show.index && stats;
-    const showTrafficLegend = layers.show.traffic && layers.hasTraffic;
 
     function addPoint(point) {
         if (closed) return;
@@ -122,7 +112,6 @@ export default function AnalysisMap({
         }
     }
 
-    // текст и тон сводки в боковой панели
     let summary;
 
     if (notice) {
@@ -223,7 +212,6 @@ export default function AnalysisMap({
                             />
                         ))}
 
-                        {/* порядок снизу вверх: снимок → индекс → светофор */}
                         {layers.show.image && layers.buffers.image && (
                             <RasterLayer
                                 buffer={layers.buffers.image}
@@ -241,7 +229,6 @@ export default function AnalysisMap({
                                 mode="gray"
                                 opacity={opacity}
                                 zIndex={2}
-                                onStats={setStats}
                                 {...fitProps}
                             />
                         )}
@@ -257,7 +244,6 @@ export default function AnalysisMap({
                         )}
                     </MapContainer>
 
-                    {/* плашки поверх карты */}
                     {drawing && (
                         <div className="map-overlay map-hint">
                             ✎ Режим рисования · точек: {points.length}
@@ -270,41 +256,6 @@ export default function AnalysisMap({
                         </div>
                     )}
 
-                    {(showIndexLegend || showTrafficLegend) && (
-                        <div className="map-overlay map-legend">
-                            {showIndexLegend && (
-                                <div className="legend-block">
-                                    <strong>{layers.selectedIndex}</strong>
-
-                                    <div className="legend">
-                                        <span>{formatValue(stats.min)}</span>
-                                        <div
-                                            className="legend-bar"
-                                            style={{
-                                                background: LEGEND_GRADIENT
-                                            }}
-                                        />
-                                        <span>{formatValue(stats.max)}</span>
-                                    </div>
-                                </div>
-                            )}
-
-                            {showTrafficLegend && (
-                                <div className="legend-block">
-                                    <strong>Светофор</strong>
-
-                                    <div className="traffic-legend">
-                                        {TRAFFIC_COLORS.map((color, i) => (
-                                            <span key={color}>
-                                                <i style={{ background: color }} />
-                                                {TRAFFIC_LABELS[i]}
-                                            </span>
-                                        ))}
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-                    )}
                 </div>
 
                 <GeoJsonPanel
