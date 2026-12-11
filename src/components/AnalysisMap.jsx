@@ -215,7 +215,6 @@ export default function AnalysisMap({
                         {layers.show.image && layers.buffers.image && (
                             <RasterLayer
                                 buffer={layers.buffers.image}
-                                mode="rgb"
                                 opacity={1}
                                 zIndex={1}
                                 {...fitProps}
@@ -226,7 +225,6 @@ export default function AnalysisMap({
                             <RasterLayer
                                 key={layers.selectedIndex}
                                 buffer={layers.buffers.index}
-                                mode="gray"
                                 opacity={opacity}
                                 zIndex={2}
                                 {...fitProps}
@@ -236,7 +234,6 @@ export default function AnalysisMap({
                         {layers.show.traffic && layers.buffers.traffic && (
                             <RasterLayer
                                 buffer={layers.buffers.traffic}
-                                mode="traffic"
                                 opacity={opacity}
                                 zIndex={3}
                                 {...fitProps}
