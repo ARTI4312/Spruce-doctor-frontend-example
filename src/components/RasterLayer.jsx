@@ -87,25 +87,47 @@ export default function RasterLayer({
                 createdLayer.addTo(map);
 
                 setTimeout(() => {
-                    const rasterContainer = map.getContainer()
+                    const containers = map.getContainer()
                         .querySelectorAll(".leaflet-layer");
 
-                    console.log("[RASTER CANVAS STATE]", {
-                        containers: Array.from(rasterContainer).map((container, index) => ({
+                    const details = Array.from(containers).map((container, index) => {
+                        const containerStyle = getComputedStyle(container);
+
+                        return {
                             index,
+                            className: container.className,
+                            pane: container.parentElement?.className,
+                            containerOpacity: containerStyle.opacity,
+                            containerDisplay: containerStyle.display,
+
                             canvases: Array.from(
                                 container.querySelectorAll("canvas")
-                            ).map(canvas => ({
-                                width: canvas.width,
-                                height: canvas.height,
-                                cssWidth: canvas.style.width,
-                                cssHeight: canvas.style.height,
-                                opacity: window.getComputedStyle(canvas).opacity,
-                                display: window.getComputedStyle(canvas).display,
-                                visibility: window.getComputedStyle(canvas).visibility
-                            }))
-                        }))
+                            ).map((canvas, canvasIndex) => {
+                                const style = getComputedStyle(canvas);
+                                const rect = canvas.getBoundingClientRect();
+
+                                return {
+                                    canvasIndex,
+                                    width: canvas.width,
+                                    height: canvas.height,
+                                    cssWidth: style.width,
+                                    cssHeight: style.height,
+                                    opacity: style.opacity,
+                                    display: style.display,
+                                    visibility: style.visibility,
+                                    left: Math.round(rect.left),
+                                    top: Math.round(rect.top),
+                                    right: Math.round(rect.right),
+                                    bottom: Math.round(rect.bottom)
+                                };
+                            })
+                        };
                     });
+
+                    console.log(
+                        "[RASTER CANVAS DETAILS]",
+                        JSON.stringify(details, null, 2)
+                    );
                 }, 1000);
                 const afterAdd = [];
 
