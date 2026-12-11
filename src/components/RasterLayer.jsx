@@ -26,8 +26,15 @@ export default function RasterLayer({
         let cancelled = false;
 
         parseGeoraster(buffer.slice(0))
-            .then((georaster) => {
+            .then(georaster => {
                 if (cancelled) return;
+
+                console.log("Информация о GeoTIFF:", {
+                    numberOfRasters: georaster.numberOfRasters,
+                    mins: georaster.mins,
+                    maxs: georaster.maxs,
+                    noDataValue: georaster.noDataValue
+                });
 
                 const layer = new GeoRasterLayer({
                     georaster,
@@ -40,9 +47,7 @@ export default function RasterLayer({
                 layerRef.current = layer;
 
                 if (!fittedKeyRef || fittedKeyRef.current !== fitKey) {
-                    map.fitBounds(layer.getBounds(), {
-                        padding: [24, 24]
-                    });
+                    map.fitBounds(layer.getBounds(), { padding: [24, 24] });
 
                     if (fittedKeyRef) {
                         fittedKeyRef.current = fitKey;
