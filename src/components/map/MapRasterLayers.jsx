@@ -6,13 +6,9 @@ export default function MapRasterLayers({
                                             opacity,
                                             fitProps
                                         }) {
-    const { activeLayer, buffers, selectedIndex } = layers;
+    const { activeLayer, buffers } = layers;
 
-    const selectedBuffer = {
-        image: buffers.image,
-        index: buffers.index,
-        traffic: buffers.traffic
-    }[activeLayer];
+    const selectedBuffer = buffers[activeLayer];
 
     if (!selectedBuffer) {
         return null;
@@ -20,11 +16,6 @@ export default function MapRasterLayers({
 
     return (
         <RasterLayer
-            key={
-                activeLayer === "index"
-                    ? `index-${selectedIndex}`
-                    : activeLayer
-            }
             buffer={selectedBuffer}
             opacity={activeLayer === "image" ? 1 : opacity}
             zIndex={1}

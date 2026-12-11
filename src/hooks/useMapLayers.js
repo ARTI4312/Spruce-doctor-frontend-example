@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 
 import useRaster from "./useRaster";
@@ -17,16 +18,7 @@ export default function useMapLayers(
     rasterVersion,
     onError
 ) {
-    const [activeLayer, setActiveLayerState] = useState("index");
-
-    const setActiveLayer = (nextLayer) => {
-        console.trace("[useMapLayers] Изменение activeLayer", {
-            current: activeLayer,
-            next: nextLayer
-        });
-
-        setActiveLayerState(nextLayer);
-    };
+    const [activeLayer, setActiveLayer] = useState("index");
     const [selectedIndex, setSelectedIndex] = useState(null);
 
     const completed = analysis?.status === "COMPLETED";
@@ -38,6 +30,7 @@ export default function useMapLayers(
     );
 
     const hasImage = names.includes(FINAL_IMAGE_LAYER);
+
     const hasTraffic =
         forestTask?.sourceAnalysisId === analysis?.id &&
         forestTask?.status === "COMPLETED";
@@ -56,13 +49,12 @@ export default function useMapLayers(
         if (!availableLayers.includes(activeLayer)) {
             setActiveLayer(availableLayers[0]);
         }
-    }, [activeLayer, hasImage, indexNames.length, hasTraffic]);
-
-    const show = {
-        image: activeLayer === "image",
-        index: activeLayer === "index",
-        traffic: activeLayer === "traffic"
-    };
+    }, [
+        activeLayer,
+        hasImage,
+        hasTraffic,
+        indexNames.length
+    ]);
 
     const activeIndex =
         selectedIndex && indexNames.includes(selectedIndex)
@@ -72,7 +64,7 @@ export default function useMapLayers(
     const image = useRaster(
         analysis?.id,
         hasImage ? FINAL_IMAGE_LAYER : null,
-        show.image && completed,
+        activeLayer === "image" && completed,
         0,
         onError
     );
@@ -80,7 +72,9 @@ export default function useMapLayers(
     const index = useRaster(
         analysis?.id,
         activeIndex,
-        show.index && completed && Boolean(activeIndex),
+        activeLayer === "index" &&
+        completed &&
+        Boolean(activeIndex),
         0,
         onError
     );
@@ -88,23 +82,23 @@ export default function useMapLayers(
     const traffic = useRaster(
         forestTask?.id,
         TRAFFIC_LIGHT_LAYER,
-        show.traffic && hasTraffic,
+        activeLayer === "traffic" && hasTraffic,
         rasterVersion,
         onError,
         getForestAnalysisRaster
     );
 
     return {
-        indexNames,
+        activeLayer,
+        setActiveLayer,
+
         selectedIndex: activeIndex,
         setSelectedIndex,
 
+        indexNames,
+
         hasImage,
         hasTraffic,
-
-        activeLayer,
-        setActiveLayer,
-        show,
 
         buffers: {
             image: image.buffer,

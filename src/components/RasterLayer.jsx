@@ -1,6 +1,7 @@
 
 import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
+
 import parseGeoraster from "georaster";
 import GeoRasterLayer from "georaster-layer-for-leaflet";
 import proj4 from "proj4";
@@ -17,12 +18,11 @@ export default function RasterLayer({
     const map = useMap();
 
     const layerRef = useRef(null);
-    const opacityRef = useRef(opacity);
-
-    opacityRef.current = opacity;
 
     useEffect(() => {
-        if (!buffer) return;
+        if (!buffer) {
+            return;
+        }
 
         let cancelled = false;
         let createdLayer = null;
@@ -33,7 +33,9 @@ export default function RasterLayer({
                     buffer.slice(0)
                 );
 
-                if (cancelled) return;
+                if (cancelled) {
+                    return;
+                }
 
                 const noDataValue = georaster.noDataValue;
 
@@ -52,11 +54,13 @@ export default function RasterLayer({
                     georaster.noDataValue = null;
                 }
 
-                if (cancelled) return;
+                if (cancelled) {
+                    return;
+                }
 
                 createdLayer = new GeoRasterLayer({
                     georaster,
-                    opacity: opacityRef.current,
+                    opacity,
                     zIndex,
                     resolution: 512,
                     resampleMethod: "nearest",
@@ -64,7 +68,9 @@ export default function RasterLayer({
                     keepBuffer: 0
                 });
 
-                if (cancelled) return;
+                if (cancelled) {
+                    return;
+                }
 
                 createdLayer.addTo(map);
 
@@ -72,21 +78,19 @@ export default function RasterLayer({
 
                 console.log("[RASTER ADDED]", {
                     fitKey,
-                    layer: createdLayer,
+                    leafletId: createdLayer._leaflet_id,
                     bounds: createdLayer.getBounds()
                 });
 
                 if (
-                    !fittedKeyRef ||
+                    fittedKeyRef &&
                     fittedKeyRef.current !== fitKey
                 ) {
                     map.fitBounds(createdLayer.getBounds(), {
                         padding: [24, 24]
                     });
 
-                    if (fittedKeyRef) {
-                        fittedKeyRef.current = fitKey;
-                    }
+                    fittedKeyRef.current = fitKey;
                 }
 
                 logRasterLayers(map, "AFTER ADD");
@@ -117,7 +121,14 @@ export default function RasterLayer({
             logRasterLayers(map, "AFTER REMOVE");
         };
 
-    }, [buffer, map]);
+    }, [
+        buffer,
+        map,
+        opacity,
+        zIndex,
+        fitKey,
+        fittedKeyRef
+    ]);
 
     useEffect(() => {
         if (layerRef.current) {
@@ -133,12 +144,12 @@ function logRasterLayers(map, stage) {
 
     map.eachLayer(layer => {
         if (layer instanceof GeoRasterLayer) {
-            layers.push(layer);
+            layers.push(layer._leaflet_id);
         }
     });
 
     console.log(`[${stage}]`, {
         count: layers.length,
-        layers
+        layerIds: layers
     });
 }
