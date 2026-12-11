@@ -29,6 +29,21 @@ export default function RasterLayer({
 
         parseGeoraster(buffer.slice(0))
             .then(georaster => {
+                console.log("[GEORASTER DEBUG]", {
+                    width: georaster.width,
+                    height: georaster.height,
+                    projection: georaster.projection,
+                    xmin: georaster.xmin,
+                    xmax: georaster.xmax,
+                    ymin: georaster.ymin,
+                    ymax: georaster.ymax,
+                    pixelWidth: georaster.pixelWidth,
+                    pixelHeight: georaster.pixelHeight,
+                    noDataValue: georaster.noDataValue,
+                    mins: georaster.mins,
+                    maxs: georaster.maxs,
+                    numberOfRasters: georaster.numberOfRasters
+                });
                 if (cancelled) return;
 
                 const noDataValue = georaster.noDataValue;
