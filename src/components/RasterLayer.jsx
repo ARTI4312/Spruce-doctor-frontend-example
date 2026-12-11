@@ -44,6 +44,7 @@ export default function RasterLayer({
                     maxs: georaster.maxs,
                     numberOfRasters: georaster.numberOfRasters
                 });
+
                 if (cancelled) return;
 
                 const noDataValue = georaster.noDataValue;
@@ -84,18 +85,32 @@ export default function RasterLayer({
                 });
 
                 createdLayer.addTo(map);
-                const containers = map.getContainer().querySelectorAll(".leaflet-layer");
 
-                console.log("[LEAFLET DOM AFTER ADD]", {
-                    layerContainers: containers.length,
-                    containers: Array.from(containers).map((container, index) => ({
-                        index,
-                        className: container.className,
-                        canvases: container.querySelectorAll("canvas").length,
-                        images: container.querySelectorAll("img").length,
-                        children: container.children.length
-                    }))
-                });
+                // Подробная диагностика DOM-контейнеров Leaflet.
+                const containers = map
+                    .getContainer()
+                    .querySelectorAll(".leaflet-layer");
+
+                console.log(
+                    "[LEAFLET DOM DETAILS]",
+                    Array.from(containers).map((container, index) => {
+                        const style = window.getComputedStyle(container);
+
+                        return {
+                            index,
+                            className: container.className,
+                            parentPane: container.parentElement?.className,
+                            canvases: container.querySelectorAll("canvas").length,
+                            images: container.querySelectorAll("img").length,
+                            children: container.children.length,
+                            zIndex: style.zIndex,
+                            opacity: style.opacity,
+                            display: style.display,
+                            visibility: style.visibility,
+                            html: container.innerHTML.slice(0, 500)
+                        };
+                    })
+                );
 
                 const afterAdd = [];
 
@@ -109,6 +124,7 @@ export default function RasterLayer({
                     count: afterAdd.length,
                     layers: afterAdd
                 });
+
                 layerRef.current = createdLayer;
 
                 const rasterLayers = [];
@@ -149,8 +165,10 @@ export default function RasterLayer({
 
             if (createdLayer && map.hasLayer(createdLayer)) {
                 map.removeLayer(createdLayer);
+
                 console.log("[LEAFLET DOM AFTER REMOVE]", {
-                    layerContainers: map.getContainer().querySelectorAll(".leaflet-layer").length,
+                    layerContainers: map.getContainer()
+                        .querySelectorAll(".leaflet-layer").length,
                     canvases: map.getContainer().querySelectorAll(
                         ".leaflet-layer canvas"
                     ).length
