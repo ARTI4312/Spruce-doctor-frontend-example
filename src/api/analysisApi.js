@@ -110,25 +110,6 @@ export async function getForestAnalysis(id) {
 }
 
 
-// Запуск классификации по ID исходного анализа
-export async function calculateTrafficLight(sourceAnalysisId) {
-    const response = await request(
-        `${FOREST_ANALYSIS_BASE_URL}/${sourceAnalysisId}`,
-        { method: "POST" }
-    );
-
-    return response.json();
-}
-
-// Получение статуса задачи forest-analysis по ID самой задачи
-export async function getForestAnalysis(taskId) {
-    const response = await request(
-        `${FOREST_ANALYSIS_BASE_URL}/${taskId}`
-    );
-
-    return response.json();
-}
-
 export async function getAllForestAnalyses() {
     const response = await request(FOREST_ANALYSIS_BASE_URL);
     return response.json();
