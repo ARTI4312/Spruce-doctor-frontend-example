@@ -29,11 +29,21 @@ export default function RasterLayer({
             .then(georaster => {
                 if (cancelled) return;
 
-                console.log("Информация о GeoTIFF:", {
+                console.log("Подробная информация о GeoTIFF:", {
+                    width: georaster.width,
+                    height: georaster.height,
                     numberOfRasters: georaster.numberOfRasters,
                     mins: georaster.mins,
                     maxs: georaster.maxs,
-                    noDataValue: georaster.noDataValue
+                    noDataValue: georaster.noDataValue,
+                    sampleValues: [
+                        georaster.values[0][0][0],
+                        georaster.values[0][
+                            Math.floor(georaster.height / 2)
+                            ][
+                            Math.floor(georaster.width / 2)
+                            ]
+                    ]
                 });
 
                 const layer = new GeoRasterLayer({

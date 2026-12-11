@@ -1,4 +1,3 @@
-
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
@@ -11,8 +10,13 @@ export default defineConfig({
 
         proxy: {
             "/api": {
-                target: "http://web-api:8080",
+                target: "http://localhost:3002",
                 changeOrigin: true
+            },
+            "/spruce-api": {
+                target: "http://localhost:8080",
+                changeOrigin: true,
+                rewrite: (path) => path.replace(/^\/spruce-api/, "")
             }
         }
     }

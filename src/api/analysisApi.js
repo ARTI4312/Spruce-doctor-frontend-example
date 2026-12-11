@@ -1,9 +1,6 @@
-export const API_BASE_URL =
-    import.meta.env.VITE_API_BASE_URL || "/api/analysis";
+export const API_BASE_URL = "/api/forest-analysis";
 
-export const FOREST_ANALYSIS_BASE_URL =
-    import.meta.env.VITE_FOREST_ANALYSIS_BASE_URL ||
-    "http://localhost:3002/api/forest-analysis";
+export const FOREST_ANALYSIS_BASE_URL  = "/spruce-api/api/analysis";
 
 export const MAX_PAGE_SIZE = Math.max(
     1,
