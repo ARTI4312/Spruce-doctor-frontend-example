@@ -162,7 +162,7 @@ export default function ResultsList({
                                 ) : (
                                     <button
                                         type="button"
-                                        onClick={onCalculateTrafficLight}
+                                        onClick={() => onCalculateTrafficLight(analysisId)}
                                         disabled={calculating}
                                     >
                                         {calculating
