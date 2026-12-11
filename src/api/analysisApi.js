@@ -108,6 +108,14 @@ export async function getForestAnalysis(id) {
 
     return response.json();
 }
+// GET /api/analysis/{id}/results/{index}
+export async function getResultRaster(id, index) {
+    const response = await request(
+        `${API_BASE_URL}/${id}/results/${index}`
+    );
+
+    return response.arrayBuffer();
+}
 
 
 export async function getAllForestAnalyses() {
