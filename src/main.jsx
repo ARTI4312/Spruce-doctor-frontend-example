@@ -1,5 +1,3 @@
-import "./mock/mockApi"; // ВРЕМЕННО: мок API, удалить после проверки
-
 import React from "react";
 import ReactDOM from "react-dom/client";
 
