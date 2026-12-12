@@ -1,4 +1,3 @@
-
 import { useEffect, useRef } from "react";
 import { useMap } from "react-leaflet";
 
@@ -7,6 +6,8 @@ import GeoRasterLayer from "georaster-layer-for-leaflet";
 import proj4 from "proj4";
 
 window.proj4 = proj4;
+
+let paneCounter = 0;
 
 export default function RasterLayer({
                                         buffer,
@@ -19,6 +20,10 @@ export default function RasterLayer({
 
     const layerRef = useRef(null);
 
+    // актуальная прозрачность без перезапуска основного эффекта
+    const opacityRef = useRef(opacity);
+    opacityRef.current = opacity;
+
     useEffect(() => {
         if (!buffer) {
             return;
@@ -26,6 +31,13 @@ export default function RasterLayer({
 
         let cancelled = false;
         let createdLayer = null;
+
+        // отдельный pane для каждого экземпляра слоя,
+        // чтобы тайлы разных слоёв никогда не смешивались
+        paneCounter += 1;
+        const paneName = `raster-pane-${paneCounter}`;
+        const pane = map.createPane(paneName);
+        pane.style.zIndex = String(400 + zIndex);
 
         const createLayer = async () => {
             try {
@@ -60,17 +72,13 @@ export default function RasterLayer({
 
                 createdLayer = new GeoRasterLayer({
                     georaster,
-                    opacity,
-                    zIndex,
+                    opacity: opacityRef.current,
+                    pane: paneName,
                     resolution: 512,
                     resampleMethod: "nearest",
                     updateWhenZooming: false,
                     keepBuffer: 0
                 });
-
-                if (cancelled) {
-                    return;
-                }
 
                 createdLayer.addTo(map);
 
@@ -109,12 +117,27 @@ export default function RasterLayer({
         return () => {
             cancelled = true;
 
-            if (createdLayer && map.hasLayer(createdLayer)) {
-                map.removeLayer(createdLayer);
+            if (createdLayer) {
+                createdLayer.off();
+
+                if (map.hasLayer(createdLayer)) {
+                    map.removeLayer(createdLayer);
+                }
             }
 
             if (layerRef.current === createdLayer) {
                 layerRef.current = null;
+            }
+
+            // удаляем pane целиком вместе со всеми оставшимися тайлами
+            const existingPane = map.getPane(paneName);
+
+            if (existingPane) {
+                existingPane.remove();
+            }
+
+            if (map._panes) {
+                delete map._panes[paneName];
             }
 
             logRasterLayers(map, "AFTER REMOVE");
